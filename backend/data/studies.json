@@ -1,0 +1,1662 @@
+[
+  {
+    "id": "STUDY-CXR-98765",
+    "title": "Chest AP - Suspicious Solitary Pulmonary Nodule (Bronchogenic Carcinoma)",
+    "shortDesc": "Right Upper Lobe lobulated solitary nodule with spiculated margins suspicious for malignant neoplasm.",
+    "thumbnailUrl": "/samples/chest_nodule_cancer.jpg",
+    "imageUrl": "/samples/chest_nodule_cancer.jpg",
+    "modality": "DX",
+    "bodyPart": "CHEST",
+    "severity": "critical",
+    "anomalyDetected": true,
+    "primaryAnomaly": "Malignant Pulmonary Neoplasm / Solitary Nodule (RUL)",
+    "affectedOrgan": "Right Lung (Upper Lobe)",
+    "confidenceScore": 0.974,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.1.2023.9876543",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20231027",
+      "patientId": "PT-9876543",
+      "patientName": "DONOVAN^ARTHUR",
+      "patientAge": "054Y",
+      "patientSex": "M",
+      "studyDate": "2025-10-27",
+      "modality": "DX",
+      "bodyPart": "CHEST",
+      "viewPosition": "AP",
+      "kvp": 120,
+      "exposureTime": 12,
+      "xrayTubeCurrent": 250,
+      "pixelSpacing": [
+        0.143,
+        0.143
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": 40,
+      "windowWidth": 350,
+      "manufacturer": "SIEMENS Healthineers Lumina-X",
+      "institutionName": "ST. JUDE METROPOLITAN ONCOLOGY & PACS"
+    },
+    "pathologySummary": "Well-circumscribed yet spiculated focal hyperdensity measuring 34.2 mm in the right upper pulmonary zone. Surrounding ground-glass halo and pleural traction identified. High probability of primary lung adenocarcinoma (T2aN0M0 suspect).",
+    "findings": [
+      "Dense 34.2 mm solitary pulmonary mass in right apical-subapical region (RUL).",
+      "Spiculated and corona radiata margins highly indicative of invasive malignancy.",
+      "No gross mediastinal widening or contralateral focal infiltrates.",
+      "Mild apical pleural thickening adjacent to the primary lesion.",
+      "Cardiothoracic ratio normal at 0.46; costophrenic angles sharp bilaterally."
+    ],
+    "recommendations": [
+      "Immediate Contrast-Enhanced Chest/Upper Abdomen CT (1mm slice thin reconstruction).",
+      "Urgent CT-guided percutaneous core needle biopsy or robotic navigational bronchoscopy.",
+      "PET-CT (18F-FDG) for metabolic staging and distant metastatic screening.",
+      "Multidisciplinary Thoracic Oncology Tumor Board referral within 48 hours."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "Malignant Lung Nodule / Mass",
+        "probability": 0.974,
+        "isAnomaly": true,
+        "category": "neoplasm"
+      },
+      {
+        "name": "Consolidation / Infiltration",
+        "probability": 0.182,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Atelectasis",
+        "probability": 0.125,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Pleural Effusion",
+        "probability": 0.054,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Cardiomegaly",
+        "probability": 0.041,
+        "isAnomaly": false,
+        "category": "cardiac"
+      },
+      {
+        "name": "Pneumothorax",
+        "probability": 0.012,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      }
+    ],
+    "boundingBoxes": [
+      {
+        "x": 29.5,
+        "y": 29,
+        "width": 10.5,
+        "height": 10,
+        "label": "Malignant Pulmonary Nodule (RUL)",
+        "confidence": 0.974,
+        "diameterMm": 34.2,
+        "densityHu": 68
+      }
+    ],
+    "heatmapCenter": {
+      "x": 0.345,
+      "y": 0.34,
+      "radius": 0.12,
+      "intensity": 1
+    },
+    "prognosis": {
+      "chronologicalAge": 54,
+      "biologicalOrganAge": 71,
+      "organName": "Right Lung Complex",
+      "overallScore": 32,
+      "fiveYearSurvivalRate": 24,
+      "fiveYearComplicationRisk": 78,
+      "plainLanguageSummary": "In simple words: A 3.4 cm growth has been detected in the upper right lung that is causing the lung to age 17 years faster than normal. Without treatment, breathing capacity drops steadily over the next 5 years. However, with minimally invasive surgery to remove the nodule plus modern targeted medicine, your 5-year lung stability jumps from 24% to 74-89%, protecting your long-term independence and quality of life.",
+      "recommendationsPlan": [
+        {
+          "id": "s1-rec-1",
+          "category": "medical",
+          "title": "Surgical Nodule Removal (Keyhole VATS Lobectomy)",
+          "simpleExplanation": "Surgeons remove the small lung section with the nodule through tiny keyhole incisions so cancer cannot spread to other organs.",
+          "actionStep": "Schedule a consultation with a Thoracic Surgical Oncologist within 48 hours.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "+32% Survival Boost"
+        },
+        {
+          "id": "s1-rec-2",
+          "category": "medical",
+          "title": "Targeted Genetic Medicine (EGFR/PD-L1)",
+          "simpleExplanation": "Daily targeted pill or IV medicine designed to lock onto cancer cells and stop them from ever returning.",
+          "actionStep": "Send tumor biopsy tissue for molecular DNA biomarker testing.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "+18% Recurrence Shield"
+        },
+        {
+          "id": "s1-rec-3",
+          "category": "lifestyle",
+          "title": "100% Smoke-Free & Clean Indoor Air",
+          "simpleExplanation": "Completely avoiding cigarettes, vape smoke, and air pollutants allows the lung air sacs to heal and regain elasticity.",
+          "actionStep": "Stop smoking immediately; use doctor-approved nicotine patches and install a HEPA air purifier at home.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "+12% Breathing Reserve"
+        },
+        {
+          "id": "s1-rec-4",
+          "category": "lifestyle",
+          "title": "Daily 25-Minute Aerobic Walking & Deep Breathing",
+          "simpleExplanation": "Gentle daily physical activity trains the diaphragm and forces fresh oxygen into deep alveoli.",
+          "actionStep": "Walk 20-30 minutes every morning and use an incentive spirometer 3 times a day.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Prevents Lung Infections"
+        },
+        {
+          "id": "s1-rec-5",
+          "category": "milestone",
+          "title": "Regular Low-Dose CT Checkups",
+          "simpleExplanation": "Routine low-radiation chest scans to verify that both lungs remain completely clean and healthy.",
+          "actionStep": "Book a chest CT scan at Month 3, Month 6, and Year 1, followed by yearly checkups.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Early Warning Safety Net"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1 (12 Mo)",
+          "baselineHealth": 68,
+          "withIntervention": 89,
+          "riskLevel": "moderate"
+        },
+        {
+          "year": 2,
+          "label": "Year 2 (24 Mo)",
+          "baselineHealth": 51,
+          "withIntervention": 84,
+          "riskLevel": "high"
+        },
+        {
+          "year": 3,
+          "label": "Year 3 (36 Mo)",
+          "baselineHealth": 38,
+          "withIntervention": 80,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 4,
+          "label": "Year 4 (48 Mo)",
+          "baselineHealth": 29,
+          "withIntervention": 77,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 5,
+          "label": "Year 5 (60 Mo)",
+          "baselineHealth": 22,
+          "withIntervention": 74,
+          "riskLevel": "critical"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "FEV1 Pulmonary Volume Loss",
+          "value": "-38% Projected",
+          "status": "critical",
+          "description": "Significant reduction in ventilatory functional reserve."
+        },
+        {
+          "name": "RECIST 1.1 Lesion Volume",
+          "value": "20.9 cm³",
+          "status": "critical",
+          "description": "Exceeds T1 threshold, aggressive parenchymal burden."
+        },
+        {
+          "name": "Metastatic Lymph Risk",
+          "value": "44% at 24 Months",
+          "status": "warning",
+          "description": "Risk of hilar and mediastinal N1/N2 nodal invasion."
+        },
+        {
+          "name": "Biological Aging Differential",
+          "value": "+17 Years",
+          "status": "critical",
+          "description": "Cellular damage & oxidative stress accelerate lung age to 71."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "surgery",
+          "name": "Video-Assisted Thoracoscopic (VATS) Lobectomy",
+          "impactDescription": "Complete surgical margin clearance of RUL prevents local extension.",
+          "healthBenefitPercent": 32,
+          "active": true
+        },
+        {
+          "id": "immunotherapy",
+          "name": "Targeted Immunotherapy (PD-L1 / EGFR Inhibitors)",
+          "impactDescription": "Suppresses micro-metastasis and boosts immune surveillance.",
+          "healthBenefitPercent": 18,
+          "active": true
+        },
+        {
+          "id": "smoking_cessation",
+          "name": "Complete Smoking Cessation & Pulmonary Rehab",
+          "impactDescription": "Arrests alveolar degradation and enhances post-op lung capacity.",
+          "healthBenefitPercent": 12,
+          "active": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "STUDY-ORTHO-20074",
+    "title": "Right Knee & Distal Femur AP - Transverse Cortical Fracture",
+    "shortDesc": "Acute cortical disruption of the distal femoral shaft with 4.5mm lateral displacement.",
+    "thumbnailUrl": "/samples/leg_femur_fracture.jpg",
+    "imageUrl": "/samples/leg_femur_fracture.jpg",
+    "modality": "DX",
+    "bodyPart": "LEG",
+    "severity": "critical",
+    "anomalyDetected": true,
+    "primaryAnomaly": "Transverse Cortical Fracture of Distal Femur Metaphysis",
+    "affectedOrgan": "Right Femur & Knee Articulation",
+    "confidenceScore": 0.988,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.1.2022.2007411",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20220101",
+      "patientId": "PT-2007489",
+      "patientName": "KAUFMAN^MARIA",
+      "patientAge": "042Y",
+      "patientSex": "F",
+      "studyDate": "2025-01-15",
+      "modality": "DX",
+      "bodyPart": "LEG",
+      "viewPosition": "AP",
+      "kvp": 75,
+      "exposureTime": 8,
+      "xrayTubeCurrent": 200,
+      "pixelSpacing": [
+        0.125,
+        0.125
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": 1050,
+      "windowWidth": 2400,
+      "manufacturer": "PHILIPS DigitalDiagnost Ortho Pro",
+      "institutionName": "UNIVERSITY TRAUMA & ORTHOPEDIC CENTER"
+    },
+    "pathologySummary": "Sharp transverse radiolucent fracture line completely traversing the distal femoral supracondylar metaphysis. Lateral cortical stepping of 4.5mm with mild valgus angulation. Patella and proximal tibia/fibula intact.",
+    "findings": [
+      "Complete transverse cortical fracture line through distal femoral metaphysis.",
+      "Lateral cortical overhang of 4.5 mm with cortical margin step-off.",
+      "Joint space preserved; no intra-articular extension into intercondylar notch.",
+      "Soft tissue swelling evident along lateral thigh compartment.",
+      "Proximal tibia and fibular head show intact cortical contours."
+    ],
+    "recommendations": [
+      "Immediate limb immobilization via posterior long leg splint.",
+      "Urgent Orthopedic Trauma consultation for Open Reduction and Internal Fixation (ORIF).",
+      "Retrograde intramedullary nailing or locked lateral percutaneous plating.",
+      "Serial neurovascular checks of distal pedal pulses and peroneal nerve motor function."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "Femur Cortical Fracture",
+        "probability": 0.988,
+        "isAnomaly": true,
+        "category": "fracture"
+      },
+      {
+        "name": "Periosteal Disruption",
+        "probability": 0.894,
+        "isAnomaly": true,
+        "category": "fracture"
+      },
+      {
+        "name": "Soft Tissue Hematoma",
+        "probability": 0.741,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Joint Effusion / Hemarthrosis",
+        "probability": 0.38,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Osteolytic Lesion",
+        "probability": 0.042,
+        "isAnomaly": false,
+        "category": "neoplasm"
+      }
+    ],
+    "boundingBoxes": [
+      {
+        "x": 40.5,
+        "y": 35,
+        "width": 20,
+        "height": 8.5,
+        "label": "Complete Transverse Fracture Line",
+        "confidence": 0.988,
+        "diameterMm": 48,
+        "densityHu": -120
+      }
+    ],
+    "heatmapCenter": {
+      "x": 0.505,
+      "y": 0.395,
+      "radius": 0.13,
+      "intensity": 1
+    },
+    "prognosis": {
+      "chronologicalAge": 42,
+      "biologicalOrganAge": 58,
+      "organName": "Right Femur & Knee Kinetic Unit",
+      "overallScore": 41,
+      "fiveYearSurvivalRate": 98,
+      "fiveYearComplicationRisk": 46,
+      "plainLanguageSummary": "In simple words: The thigh bone just above the knee is completely broken across and has slipped sideways by 4.5 mm. If left untreated, the bone may heal crooked or fail to knit together, causing severe knee stiffness and premature arthritis. With surgery to place a stabilizing metal support plate and guided physical therapy, the bone will heal rigidly and return knee strength to 93% within 2 years.",
+      "recommendationsPlan": [
+        {
+          "id": "s2-rec-1",
+          "category": "medical",
+          "title": "Titanium Support Plate Surgery (ORIF Plating)",
+          "simpleExplanation": "Orthopedic surgeons install a strong internal titanium plate with screws to lock both bone ends perfectly together while new bone grows.",
+          "actionStep": "Schedule surgery with an Orthopedic Trauma Specialist within 24-48 hours.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "+36% Bone Alignment"
+        },
+        {
+          "id": "s2-rec-2",
+          "category": "lifestyle",
+          "title": "Daily Bone-Building Minerals (Calcium & Vitamin D3)",
+          "simpleExplanation": "Supplying your body with raw calcium and vitamin D gives your bone cells the exact fuel needed to build hard bone bridges quickly.",
+          "actionStep": "Take 1,200 mg Calcium Citrate + 2,000 IU Vitamin D3 daily with meals.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Speeds Callus by 3 Weeks"
+        },
+        {
+          "id": "s2-rec-3",
+          "category": "lifestyle",
+          "title": "Guided Knee Bending Exercises (Non-Weight Bearing)",
+          "simpleExplanation": "Starting in Week 2, do gentle seated knee bends to prevent your joint from freezing up, without standing on the injured leg yet.",
+          "actionStep": "Complete 3 daily sessions of 15 seated heel slides under physical therapy guidance.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Prevents Joint Stiffness"
+        },
+        {
+          "id": "s2-rec-4",
+          "category": "milestone",
+          "title": "Monthly Progress X-Rays Before Full Walking",
+          "simpleExplanation": "Take follow-up X-rays to see the new bone bridging across the fracture line before putting full body weight on it.",
+          "actionStep": "Get clinic X-rays at Week 4, Week 8, and Week 12 to receive clearance for unassisted walking.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Zero Non-Union Risk"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1 (Post-Op)",
+          "baselineHealth": 54,
+          "withIntervention": 88,
+          "riskLevel": "moderate"
+        },
+        {
+          "year": 2,
+          "label": "Year 2 (Consolidation)",
+          "baselineHealth": 62,
+          "withIntervention": 93,
+          "riskLevel": "low"
+        },
+        {
+          "year": 3,
+          "label": "Year 3 (Kinetic Load)",
+          "baselineHealth": 60,
+          "withIntervention": 94,
+          "riskLevel": "low"
+        },
+        {
+          "year": 4,
+          "label": "Year 4 (Arthritis Risk)",
+          "baselineHealth": 52,
+          "withIntervention": 91,
+          "riskLevel": "moderate"
+        },
+        {
+          "year": 5,
+          "label": "Year 5 (Long-Term)",
+          "baselineHealth": 45,
+          "withIntervention": 89,
+          "riskLevel": "moderate"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "Cortical Displacement",
+          "value": "4.5 mm Lateral",
+          "status": "critical",
+          "description": "Requires anatomic anatomical reduction to prevent limb shortening."
+        },
+        {
+          "name": "Trabecular Density Score",
+          "value": "T-score -1.4",
+          "status": "warning",
+          "description": "Osteopenia increases risk of hardware cut-out if not locked."
+        },
+        {
+          "name": "Non-Union Probability",
+          "value": "28% if Conservative",
+          "status": "critical",
+          "description": "Unstable without rigid surgical stabilization."
+        },
+        {
+          "name": "Secondary Arthrosis Risk",
+          "value": "18% at 5 Years",
+          "status": "optimal",
+          "description": "Kept minimal if anatomical articular alignment restored."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "orif_plating",
+          "name": "Locked Anatomical Lateral Plating & Compression Screws",
+          "impactDescription": "Restores axial mechanical axis and promotes primary rigid bone healing.",
+          "healthBenefitPercent": 36,
+          "active": true
+        },
+        {
+          "id": "pt_rehab",
+          "name": "Early Structured Isometric Physical Therapy (Week 2)",
+          "impactDescription": "Prevents quadriceps atrophy and joint stiffness.",
+          "healthBenefitPercent": 14,
+          "active": true
+        },
+        {
+          "id": "calcium_vitd",
+          "name": "Bone Mineral Optimization (Calcium + Vit D3 + Teriparatide)",
+          "impactDescription": "Accelerates callus formation and enhances cortical bridge density.",
+          "healthBenefitPercent": 8,
+          "active": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "STUDY-CXR-38063",
+    "title": "Chest PA - Marked Cardiomegaly & Pulmonary Vascular Congestion",
+    "shortDesc": "Significant cardiac silhouette enlargement with cardiothoracic ratio > 0.64 and interstitial prominence.",
+    "thumbnailUrl": "/samples/chest_cardiomegaly.jpg",
+    "imageUrl": "/samples/chest_cardiomegaly.jpg",
+    "modality": "DX",
+    "bodyPart": "CHEST",
+    "severity": "high",
+    "anomalyDetected": true,
+    "primaryAnomaly": "Severe Cardiomegaly & Early Congestive Heart Failure",
+    "affectedOrgan": "Heart & Pulmonary Vasculature",
+    "confidenceScore": 0.962,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.1.2024.3806305",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20241115",
+      "patientId": "PT-3806305",
+      "patientName": "SANCHEZ^CARLOS",
+      "patientAge": "068Y",
+      "patientSex": "M",
+      "studyDate": "2025-11-15",
+      "modality": "DX",
+      "bodyPart": "CHEST",
+      "viewPosition": "PA",
+      "kvp": 125,
+      "exposureTime": 10,
+      "xrayTubeCurrent": 280,
+      "pixelSpacing": [
+        0.143,
+        0.143
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": 45,
+      "windowWidth": 380,
+      "manufacturer": "GE HEALTHCARE Revolution XRd",
+      "institutionName": "METRO HEART & VASCULAR INSTITUTE"
+    },
+    "pathologySummary": "Gross cardiomegaly with left ventricular prominence. Cardiothoracic ratio calculated at 0.64 (normal < 0.50). Bilateral upper lobe vascular engorgement (cephalization) and subtle peribronchial cuffing suggestive of Stage II congestive failure.",
+    "findings": [
+      "Cardiothoracic ratio significantly widened at 0.64.",
+      "Cephalization of pulmonary vessels with prominent hilar vascular shadows.",
+      "Blunting of right posterior costophrenic sulcus indicating trace effusion.",
+      "No discrete focal consolidation or pulmonary mass lesions seen.",
+      "Thoracic aorta appears moderately unfolded and tortuous."
+    ],
+    "recommendations": [
+      "Urgent Transthoracic Echocardiogram (TTE) to evaluate Left Ventricular Ejection Fraction (LVEF).",
+      "Serum NT-proBNP and high-sensitivity Troponin-I laboratory profile.",
+      "Initiation of guideline-directed medical therapy (ARNI/ACEi, Beta-blocker, SGLT2i, Loop diuretic).",
+      "Cardiology in-patient evaluation for decompensated heart failure."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "Cardiomegaly",
+        "probability": 0.962,
+        "isAnomaly": true,
+        "category": "cardiac"
+      },
+      {
+        "name": "Pulmonary Vascular Congestion",
+        "probability": 0.884,
+        "isAnomaly": true,
+        "category": "cardiac"
+      },
+      {
+        "name": "Pleural Effusion (Trace)",
+        "probability": 0.612,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Atelectasis (Basilar)",
+        "probability": 0.32,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Pulmonary Mass",
+        "probability": 0.021,
+        "isAnomaly": false,
+        "category": "neoplasm"
+      }
+    ],
+    "boundingBoxes": [
+      {
+        "x": 34,
+        "y": 47,
+        "width": 44,
+        "height": 38,
+        "label": "Cardiomegaly Silhouette (CTR 0.64)",
+        "confidence": 0.962,
+        "diameterMm": 184,
+        "densityHu": 52
+      }
+    ],
+    "heatmapCenter": {
+      "x": 0.58,
+      "y": 0.66,
+      "radius": 0.22,
+      "intensity": 0.92
+    },
+    "prognosis": {
+      "chronologicalAge": 68,
+      "biologicalOrganAge": 81,
+      "organName": "Cardiovascular Complex",
+      "overallScore": 48,
+      "fiveYearSurvivalRate": 52,
+      "fiveYearComplicationRisk": 64,
+      "plainLanguageSummary": "In simple words: The heart is working overtime and has stretched larger than normal, which makes it harder to pump blood efficiently throughout the body. Without treatment, fluid builds up in the lungs and causes severe shortness of breath. With the right heart medications, cutting down on salt, and daily weight tracking, heart strain drops by over 70% and life expectancy improves drastically.",
+      "recommendationsPlan": [
+        {
+          "id": "s3-rec-1",
+          "category": "medical",
+          "title": "Start 4-Pillar Heart Protector Medications (GDMT)",
+          "simpleExplanation": "These medicines relax tight blood vessels, help the enlarged heart rest, and gently shrink it back toward a normal size.",
+          "actionStep": "Begin prescribed heart-failure combination therapy (Entresto, Beta-blocker, SGLT2i) under your cardiologist's direction.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "+33% Pumping Efficiency"
+        },
+        {
+          "id": "s3-rec-2",
+          "category": "lifestyle",
+          "title": "Daily Morning Weigh-In & Low Salt Food (<2g/day)",
+          "simpleExplanation": "Extra salt holds water in the bloodstream like a sponge. Weighing yourself every morning catches hidden water buildup days before you feel out of breath.",
+          "actionStep": "Weigh yourself each morning after bathroom; call doctor if weight goes up by 3 lbs in 2 days. Limit salt to less than 1 teaspoon total per day.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Cuts Hospital Visits in Half"
+        },
+        {
+          "id": "s3-rec-3",
+          "category": "lifestyle",
+          "title": "Gentle 20-Minute Walking Routine",
+          "simpleExplanation": "Gentle walking helps leg muscles push venous blood back to the heart, keeping you active without stressing the heart muscle.",
+          "actionStep": "Take a relaxed 15-20 minute flat walk each morning or evening, pausing if breathing gets heavy.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "+18% Stamina & Energy"
+        },
+        {
+          "id": "s3-rec-4",
+          "category": "milestone",
+          "title": "Heart Ultrasound (Echocardiogram) Every 6 Months",
+          "simpleExplanation": "A harmless soundwave test that lets doctors watch your heart valves and see whether the heart muscle is getting stronger.",
+          "actionStep": "Book repeat 2D-Echocardiogram at month 3 and month 6 to measure ejection fraction improvements.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Tracks Heart Recovery"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1",
+          "baselineHealth": 60,
+          "withIntervention": 85,
+          "riskLevel": "moderate"
+        },
+        {
+          "year": 2,
+          "label": "Year 2",
+          "baselineHealth": 51,
+          "withIntervention": 81,
+          "riskLevel": "high"
+        },
+        {
+          "year": 3,
+          "label": "Year 3",
+          "baselineHealth": 44,
+          "withIntervention": 78,
+          "riskLevel": "high"
+        },
+        {
+          "year": 4,
+          "label": "Year 4",
+          "baselineHealth": 38,
+          "withIntervention": 75,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 5,
+          "label": "Year 5",
+          "baselineHealth": 31,
+          "withIntervention": 72,
+          "riskLevel": "critical"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "Cardiothoracic Ratio (CTR)",
+          "value": "0.64 (>0.50 Norm)",
+          "status": "critical",
+          "description": "Pronounced ventricular chamber dilatation."
+        },
+        {
+          "name": "Estimated LVEF",
+          "value": "32% (Reduced)",
+          "status": "critical",
+          "description": "Compromised systolic pumping capacity."
+        },
+        {
+          "name": "5-Year Decompensation Risk",
+          "value": "62% Unmedicated",
+          "status": "warning",
+          "description": "Risk of acute flash pulmonary edema."
+        },
+        {
+          "name": "Cardiac Biological Age",
+          "value": "81 Years (+13)",
+          "status": "critical",
+          "description": "Substantial structural cardiac remodeling."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "gdmt",
+          "name": "Quadruple GDMT (Entresto + Carvedilol + Dapagliflozin + Spironolactone)",
+          "impactDescription": "Halves hospitalization rate and promotes reverse ventricular remodeling.",
+          "healthBenefitPercent": 28,
+          "active": true
+        },
+        {
+          "id": "crt_d",
+          "name": "Cardiac Resynchronization Therapy (CRT-D)",
+          "impactDescription": "Synchronizes ventricular contractions and protects against lethal arrhythmias.",
+          "healthBenefitPercent": 15,
+          "active": false
+        },
+        {
+          "id": "salt_fluid",
+          "name": "Sodium (<2g/day) & Fluid Restriction Regimen",
+          "impactDescription": "Mitigates venous volume overload and reduces preload stress.",
+          "healthBenefitPercent": 8,
+          "active": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "STUDY-CXR-12345",
+    "title": "Chest AP - Clear Normal Reference Radiograph",
+    "shortDesc": "Normal bilateral pulmonary fields without focal consolidation, nodule, or acute osseous abnormalities.",
+    "thumbnailUrl": "/samples/chest_normal.jpg",
+    "imageUrl": "/samples/chest_normal.jpg",
+    "modality": "DX",
+    "bodyPart": "CHEST",
+    "severity": "normal",
+    "anomalyDetected": false,
+    "primaryAnomaly": "No Pathological Anomalies Detected",
+    "affectedOrgan": "Thoracic Viscera & Lungs",
+    "confidenceScore": 0.992,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.1.2021.1234567",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20210801",
+      "patientId": "PT-1234567",
+      "patientName": "KLEIN^JONATHAN",
+      "patientAge": "034Y",
+      "patientSex": "M",
+      "studyDate": "2025-08-01",
+      "modality": "DX",
+      "bodyPart": "CHEST",
+      "viewPosition": "AP",
+      "kvp": 110,
+      "exposureTime": 8,
+      "xrayTubeCurrent": 220,
+      "pixelSpacing": [
+        0.143,
+        0.143
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": 40,
+      "windowWidth": 350,
+      "manufacturer": "SIEMENS Healthineers Multix Impact",
+      "institutionName": "METRO DIAGNOSTIC IMAGING CONSORTIUM"
+    },
+    "pathologySummary": "Standard healthy baseline examination. Clear pulmonary parenchyma bilaterally. Normal cardiac size and contour with CTR 0.44. Sharp lateral and posterior costophrenic angles. Osseous thoracic cage within normal limits.",
+    "findings": [
+      "Bilateral lung zones are well-aerated and clear of focal infiltrates or opacities.",
+      "No solitary or multiple pulmonary nodules identified.",
+      "Cardiothoracic ratio normal at 0.44.",
+      "Costophrenic and cardiophrenic angles sharp and free of fluid.",
+      "Ribcage, clavicles, and visual spine show normal cortical continuity."
+    ],
+    "recommendations": [
+      "No acute radiological intervention indicated.",
+      "Routine preventative follow-up according to age-appropriate health screening guidelines."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "Malignant Nodule / Mass",
+        "probability": 0.008,
+        "isAnomaly": false,
+        "category": "neoplasm"
+      },
+      {
+        "name": "Consolidation / Infiltration",
+        "probability": 0.012,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Pneumonia",
+        "probability": 0.015,
+        "isAnomaly": false,
+        "category": "infectious"
+      },
+      {
+        "name": "Cardiomegaly",
+        "probability": 0.018,
+        "isAnomaly": false,
+        "category": "cardiac"
+      },
+      {
+        "name": "Pleural Effusion",
+        "probability": 0.007,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Bone Fracture",
+        "probability": 0.004,
+        "isAnomaly": false,
+        "category": "fracture"
+      }
+    ],
+    "boundingBoxes": [],
+    "heatmapCenter": {
+      "x": 0.5,
+      "y": 0.5,
+      "radius": 0.01,
+      "intensity": 0.05
+    },
+    "prognosis": {
+      "chronologicalAge": 34,
+      "biologicalOrganAge": 33,
+      "organName": "Thoracic & Pulmonary Complex",
+      "overallScore": 96,
+      "fiveYearSurvivalRate": 99.4,
+      "fiveYearComplicationRisk": 2.1,
+      "plainLanguageSummary": "In simple words: Your lungs and heart look completely clear and healthy! The airways are open, ribs and bones are intact, and there are zero signs of infection, tumors, or fluid. Continuing regular exercise and clean air habits will keep your respiratory system in top shape for decades to come.",
+      "recommendationsPlan": [
+        {
+          "id": "s4-rec-1",
+          "category": "lifestyle",
+          "title": "Keep Up 150 Minutes of Weekly Aerobic Activity",
+          "simpleExplanation": "Brisk walking, running, swimming, or cycling expands your lung air sacs and keeps your diaphragm muscle strong.",
+          "actionStep": "Maintain at least 30 minutes of moderate cardio 5 days a week.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Maintains 99% Lung Capacity"
+        },
+        {
+          "id": "s4-rec-2",
+          "category": "lifestyle",
+          "title": "Protect Your Lungs from Smoke and Cleaners",
+          "simpleExplanation": "Steering clear of secondhand smoke, vaping, and harsh chemical fumes preserves the tiny hair-like filters (cilia) that keep lungs clean.",
+          "actionStep": "Use HEPA air filtration at home and avoid smoking or vaping environments.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Prevents Premature Aging"
+        },
+        {
+          "id": "s4-rec-3",
+          "category": "milestone",
+          "title": "Annual Preventative Health Wellness Check",
+          "simpleExplanation": "Standard yearly checkups with your primary care provider to monitor blood pressure, cholesterol, and overall vitality.",
+          "actionStep": "Schedule routine annual physical exam with your family doctor.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Early Health Protection"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1",
+          "baselineHealth": 96,
+          "withIntervention": 98,
+          "riskLevel": "low"
+        },
+        {
+          "year": 2,
+          "label": "Year 2",
+          "baselineHealth": 95,
+          "withIntervention": 98,
+          "riskLevel": "low"
+        },
+        {
+          "year": 3,
+          "label": "Year 3",
+          "baselineHealth": 95,
+          "withIntervention": 97,
+          "riskLevel": "low"
+        },
+        {
+          "year": 4,
+          "label": "Year 4",
+          "baselineHealth": 94,
+          "withIntervention": 97,
+          "riskLevel": "low"
+        },
+        {
+          "year": 5,
+          "label": "Year 5",
+          "baselineHealth": 93,
+          "withIntervention": 96,
+          "riskLevel": "low"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "Pulmonary Parenchymal Clarity",
+          "value": "100% Homogeneous",
+          "status": "optimal",
+          "description": "Zero radiographical signs of fibrosis, emphysema, or consolidation."
+        },
+        {
+          "name": "Cardiothoracic Ratio",
+          "value": "0.44 (Optimal)",
+          "status": "optimal",
+          "description": "Normal cardiac morphology and chamber dimensions."
+        },
+        {
+          "name": "Diaphragmatic Excursion",
+          "value": "Bilateral Symmetry",
+          "status": "optimal",
+          "description": "Healthy phrenic nerve and diaphragmatic function."
+        },
+        {
+          "name": "Organ Longevity Index",
+          "value": "98th Percentile",
+          "status": "optimal",
+          "description": "Biological organ age matches or outperforms chronological index."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "cardio_exercise",
+          "name": "Aerobic Cardiorespiratory Conditioning (150 min/wk)",
+          "impactDescription": "Maintains maximal VO2 peak and diaphragmatic elasticity.",
+          "healthBenefitPercent": 3,
+          "active": true
+        },
+        {
+          "id": "air_quality",
+          "name": "Environmental Particulate Protection (HEPA / Clean Air)",
+          "impactDescription": "Sustains bronchial ciliary clearance.",
+          "healthBenefitPercent": 2,
+          "active": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "STUDY-MRI-49102",
+    "title": "Brain MRI (Axial FLAIR) - High-Grade Temporal Glioblastoma (GBM)",
+    "shortDesc": "Hyperintense infiltrative mass in the right temporal lobe with surrounding vasogenic edema and midline shift.",
+    "thumbnailUrl": "/samples/brain_mri_flair.jpg",
+    "imageUrl": "/samples/brain_mri_flair.jpg",
+    "modality": "MR",
+    "bodyPart": "BRAIN",
+    "severity": "critical",
+    "anomalyDetected": true,
+    "primaryAnomaly": "High-Grade Glioblastoma Multiforme (WHO Grade IV)",
+    "affectedOrgan": "Cerebral Cortex (Right Temporal Lobe)",
+    "confidenceScore": 0.982,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.4.2023.4910283",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20231012",
+      "patientId": "PT-4910283",
+      "patientName": "VANCE^ELEANOR",
+      "patientAge": "048Y",
+      "patientSex": "F",
+      "studyDate": "2025-10-12",
+      "modality": "MR",
+      "bodyPart": "BRAIN",
+      "viewPosition": "AP",
+      "kvp": 0,
+      "exposureTime": 2500,
+      "xrayTubeCurrent": 0,
+      "pixelSpacing": [
+        0.468,
+        0.468
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": 80,
+      "windowWidth": 160,
+      "manufacturer": "SIEMENS Magnetom Vida 3.0T MRI",
+      "institutionName": "NEURO-ONCOLOGY ADVANCED IMAGING CENTER"
+    },
+    "pathologySummary": "Axial T2/FLAIR demonstrates a 38.4 mm heterogeneously hyperintense lesion with central necrotic core and thick, irregular peripheral contrast enhancement in the right temporal subcortical white matter. Extensive finger-like vasogenic edema extending into the corona radiata with 4.2 mm subfalcine midline shift.",
+    "findings": [
+      "38.4 mm solitary heterogeneously hyperintense necrotic neoplasm in right temporal lobe.",
+      "Prominent peri-tumoral vasogenic hyperintensity extending along white matter tracts.",
+      "Partial effacement of the right lateral ventricle temporal horn.",
+      "Mild 4.2 mm midline shift to the left; no uncal herniation.",
+      "Sulcal effacement over the right hemisphere convexities."
+    ],
+    "recommendations": [
+      "Immediate neurosurgical evaluation for maximal safe surgical resection / craniotomy.",
+      "Advanced Multi-parametric MRI: MR Perfusion (rCBV) & MR Spectroscopy (Cho/NAA ratio).",
+      "Molecular biomarker profiling: IDH1/2 mutation status & MGMT promoter methylation.",
+      "Initiation of anti-edema corticosteroid therapy (Dexamethasone) and seizure prophylaxis."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "Glioblastoma Multiforme (WHO IV)",
+        "probability": 0.982,
+        "isAnomaly": true,
+        "category": "neoplasm"
+      },
+      {
+        "name": "Secondary Brain Metastasis",
+        "probability": 0.245,
+        "isAnomaly": false,
+        "category": "neoplasm"
+      },
+      {
+        "name": "Vasogenic Edema (Severe)",
+        "probability": 0.912,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Midline Shift",
+        "probability": 0.784,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Subacute Ischemic Infarct",
+        "probability": 0.038,
+        "isAnomaly": false,
+        "category": "cardiac"
+      }
+    ],
+    "boundingBoxes": [
+      {
+        "x": 21,
+        "y": 44.5,
+        "width": 17.5,
+        "height": 16.5,
+        "label": "Glioblastoma Temporal Lesion",
+        "confidence": 0.982,
+        "diameterMm": 38.4,
+        "densityHu": 85
+      }
+    ],
+    "heatmapCenter": {
+      "x": 0.31,
+      "y": 0.525,
+      "radius": 0.14,
+      "intensity": 1
+    },
+    "prognosis": {
+      "chronologicalAge": 48,
+      "biologicalOrganAge": 74,
+      "organName": "Central Nervous System",
+      "overallScore": 28,
+      "fiveYearSurvivalRate": 12,
+      "fiveYearComplicationRisk": 86,
+      "plainLanguageSummary": "In simple words: A fast-growing brain tumor was spotted in the right side of the brain, creating swelling and pressure on nearby delicate tissue. Immediate surgery by a specialized brain team to safely remove as much of the tumor as possible, paired with targeted radiation and medication, offers the strongest path forward to relieve brain pressure and preserve speech and movement.",
+      "recommendationsPlan": [
+        {
+          "id": "s5-rec-1",
+          "category": "medical",
+          "title": "Neurosurgical Consultation for Tumor Removal (Craniotomy)",
+          "simpleExplanation": "A brain surgeon gently removes the tumor bulk using special glowing dye guidance to spare healthy brain tissue.",
+          "actionStep": "Admit to Comprehensive Brain Tumor Center within 24 to 72 hours for pre-op surgical mapping.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "Relieves Brain Pressure"
+        },
+        {
+          "id": "s5-rec-2",
+          "category": "medical",
+          "title": "Anti-Swelling & Seizure Prevention Medications",
+          "simpleExplanation": "Special steroid pills quickly calm brain swelling, while anti-seizure medicines prevent unwanted nerve twitches.",
+          "actionStep": "Take Dexamethasone 4mg twice daily with stomach protection (Omeprazole) plus Levetiracetam as prescribed.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "Prevents Seizures & Headaches"
+        },
+        {
+          "id": "s5-rec-3",
+          "category": "medical",
+          "title": "Targeted Chemoradiotherapy (Stupp Protocol)",
+          "simpleExplanation": "Focused energy beams and chemotherapy pills work together to stop any microscopic tumor cells from multiplying.",
+          "actionStep": "Begin 6-week daily targeted radiation + Temozolomide capsules 4 weeks post-surgery.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "+24% Survival Rate"
+        },
+        {
+          "id": "s5-rec-4",
+          "category": "milestone",
+          "title": "Brain MRI Scans Every 8 to 12 Weeks",
+          "simpleExplanation": "Regular high-definition contrast MRI scans detect any subtle changes months before they can cause new symptoms.",
+          "actionStep": "Complete 3T Brain MRI with gadolinium contrast every 2 months during the first 2 years.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Early Recurrence Defense"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1",
+          "baselineHealth": 48,
+          "withIntervention": 82,
+          "riskLevel": "high"
+        },
+        {
+          "year": 2,
+          "label": "Year 2",
+          "baselineHealth": 31,
+          "withIntervention": 64,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 3,
+          "label": "Year 3",
+          "baselineHealth": 20,
+          "withIntervention": 51,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 4,
+          "label": "Year 4",
+          "baselineHealth": 14,
+          "withIntervention": 42,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 5,
+          "label": "Year 5",
+          "baselineHealth": 9,
+          "withIntervention": 36,
+          "riskLevel": "critical"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "Tumor Volume (FLAIR)",
+          "value": "28.4 cm³",
+          "status": "critical",
+          "description": "Significant parenchymal mass effect on internal capsule."
+        },
+        {
+          "name": "Midline Displacement",
+          "value": "4.2 mm Subfalcine",
+          "status": "warning",
+          "description": "Requires immediate intracranial pressure management."
+        },
+        {
+          "name": "Perfusion rCBV Max",
+          "value": "3.8x Normal",
+          "status": "critical",
+          "description": "Marked microvascular proliferation and neo-angiogenesis."
+        },
+        {
+          "name": "Neurological Functional Index",
+          "value": "KPS 80 (Impaired)",
+          "status": "warning",
+          "description": "Moderate cognitive slowing and contralateral motor weakness."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "neurosurgery",
+          "name": "Fluorescence-Guided (5-ALA) Craniotomy & Resection",
+          "impactDescription": "Extends median survival significantly by achieving gross total resection (>98%).",
+          "healthBenefitPercent": 28,
+          "active": true
+        },
+        {
+          "id": "stupp_protocol",
+          "name": "Concomitant Temozolomide (TMZ) + Radiotherapy (60 Gy)",
+          "impactDescription": "Standard of care DNA-alkylating chemoradiation regimen.",
+          "healthBenefitPercent": 22,
+          "active": true
+        },
+        {
+          "id": "optune_ttfields",
+          "name": "Tumor Treating Fields (Optune TTFields Therapy)",
+          "impactDescription": "Disrupts mitotic spindle apparatus and suppresses glioblastoma recurrence.",
+          "healthBenefitPercent": 14,
+          "active": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "STUDY-CT-88201",
+    "title": "Chest CT (Axial Thin-Slice) - Subsolid Spiculated Adenocarcinoma Nodule",
+    "shortDesc": "1mm helical CT slice showing 22.8mm part-solid right lung nodule with ground-glass halo and pleural tagging.",
+    "thumbnailUrl": "/samples/chest_ct_slice.jpg",
+    "imageUrl": "/samples/chest_ct_slice.jpg",
+    "modality": "CT",
+    "bodyPart": "CHEST",
+    "severity": "critical",
+    "anomalyDetected": true,
+    "primaryAnomaly": "Part-Solid Lung Adenocarcinoma (Stage IA3 Suspicion)",
+    "affectedOrgan": "Right Lung Parenchyma",
+    "confidenceScore": 0.967,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.2.2023.8820194",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20231026",
+      "patientId": "PT-8820194",
+      "patientName": "ZHANG^WEI",
+      "patientAge": "062Y",
+      "patientSex": "M",
+      "studyDate": "2025-10-26",
+      "modality": "CT",
+      "bodyPart": "CHEST",
+      "viewPosition": "AP",
+      "kvp": 120,
+      "exposureTime": 500,
+      "xrayTubeCurrent": 320,
+      "pixelSpacing": [
+        0.625,
+        0.625
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": -600,
+      "windowWidth": 1600,
+      "manufacturer": "GE HEALTHCARE Revolution CT 256-Slice",
+      "institutionName": "UNIVERSITY COMPREHENSIVE THORACIC ONCOLOGY"
+    },
+    "pathologySummary": "High-resolution 1mm axial slice reveals a 22.8 x 19.4 mm part-solid lesion in the anterior segment of the right upper lobe. Central solid core measures 14.1 mm surrounded by a ground-glass halo with prominent pleural indentations. Fleishner Society category 4B.",
+    "findings": [
+      "22.8 mm mixed-attenuation part-solid nodule in right upper lobe anterior segment.",
+      "Central dense core with ground-glass opacity (GGO) peripheral component.",
+      "Pleural retraction/tagging towards the anterior chest wall.",
+      "Mediastinal and hilar lymph nodes remain within normal size limits (<10mm).",
+      "Emphysematous changes noted in background apical lung parenchyma."
+    ],
+    "recommendations": [
+      "PET-CT metabolic staging with 18F-FDG to verify SUVmax.",
+      "Robotic bronchoscopy with radial EBUS or navigational biopsy.",
+      "Pulmonary function tests (PFTs) with DLCO prior to surgical resection.",
+      "Minimally invasive VATS segmentectomy or lobectomy if biopsy positive."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "Part-Solid Lung Adenocarcinoma",
+        "probability": 0.967,
+        "isAnomaly": true,
+        "category": "neoplasm"
+      },
+      {
+        "name": "Ground-Glass Opacity (GGO)",
+        "probability": 0.892,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Chronic Granulomatous Disease",
+        "probability": 0.114,
+        "isAnomaly": false,
+        "category": "infectious"
+      },
+      {
+        "name": "Bronchovascular Distortion",
+        "probability": 0.684,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Centrilobular Emphysema",
+        "probability": 0.45,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      }
+    ],
+    "boundingBoxes": [
+      {
+        "x": 19.5,
+        "y": 33.5,
+        "width": 12,
+        "height": 12,
+        "label": "Part-Solid Adenocarcinoma Nodule",
+        "confidence": 0.967,
+        "diameterMm": 22.8,
+        "densityHu": -180
+      }
+    ],
+    "heatmapCenter": {
+      "x": 0.255,
+      "y": 0.395,
+      "radius": 0.11,
+      "intensity": 0.98
+    },
+    "prognosis": {
+      "chronologicalAge": 62,
+      "biologicalOrganAge": 76,
+      "organName": "Right Pulmonary System",
+      "overallScore": 36,
+      "fiveYearSurvivalRate": 42,
+      "fiveYearComplicationRisk": 68,
+      "plainLanguageSummary": "In simple words: The CT scan found a 2.3 cm spot in the upper right lung that looks partly solid and partly hazy, with tiny tentacles reaching toward the chest lining. This strongly suggests an early-stage lung growth. Because it is caught before spreading to lymph nodes, a keyhole surgery to take out just that segment of lung can be completely curative and prevent cancer from spreading.",
+      "recommendationsPlan": [
+        {
+          "id": "s6-rec-1",
+          "category": "medical",
+          "title": "Keyhole Surgery to Remove the Lung Segment (VATS Segmentectomy)",
+          "simpleExplanation": "Surgeons use tiny cameras and small incisions between the ribs to remove just the affected small wedge of lung while saving the healthy parts.",
+          "actionStep": "Consult Thoracic Surgery team within 10 days to schedule minimally invasive VATS resection.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "Potential 85% Cure Rate"
+        },
+        {
+          "id": "s6-rec-2",
+          "category": "medical",
+          "title": "PET-CT Full Body Scan for Metabolic Check",
+          "simpleExplanation": "A special glowing sugar scan that confirms the spot has not spread anywhere else in the body.",
+          "actionStep": "Undergo 18F-FDG PET-CT scan prior to surgery to confirm Stage IA status.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "Precise Surgical Staging"
+        },
+        {
+          "id": "s6-rec-3",
+          "category": "lifestyle",
+          "title": "Pre-Surgery Lung Training (Incentive Spirometry)",
+          "simpleExplanation": "Practicing deep breaths using a simple plastic tube device expands your lung capacity so you heal twice as fast after surgery.",
+          "actionStep": "Perform 10 deep breaths on an incentive spirometer every hour while awake.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Cuts Post-Op Pneumonia by 40%"
+        },
+        {
+          "id": "s6-rec-4",
+          "category": "milestone",
+          "title": "Chest CT Follow-Ups at 6, 12, and 24 Months",
+          "simpleExplanation": "Quick painless low-radiation CT scans to ensure the lungs remain completely clear and tumor-free.",
+          "actionStep": "Book low-dose chest CT surveillance every 6 months for the first 2 years, then annually.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Guarantees Long-Term Remission"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1",
+          "baselineHealth": 64,
+          "withIntervention": 90,
+          "riskLevel": "moderate"
+        },
+        {
+          "year": 2,
+          "label": "Year 2",
+          "baselineHealth": 52,
+          "withIntervention": 86,
+          "riskLevel": "high"
+        },
+        {
+          "year": 3,
+          "label": "Year 3",
+          "baselineHealth": 41,
+          "withIntervention": 83,
+          "riskLevel": "high"
+        },
+        {
+          "year": 4,
+          "label": "Year 4",
+          "baselineHealth": 33,
+          "withIntervention": 81,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 5,
+          "label": "Year 5",
+          "baselineHealth": 26,
+          "withIntervention": 79,
+          "riskLevel": "critical"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "Solid Component Ratio",
+          "value": "62% (High Risk)",
+          "status": "critical",
+          "description": "Solid component >5mm correlates with invasive adenocarcinoma subtype."
+        },
+        {
+          "name": "CT Attenuation Mean",
+          "value": "-180 HU (Part-Solid)",
+          "status": "warning",
+          "description": "Intermediate density between aerated lung (-800 HU) and soft tissue (+40 HU)."
+        },
+        {
+          "name": "Pleural Tagging Factor",
+          "value": "Positive Tagging",
+          "status": "critical",
+          "description": "Fibrotic contraction towards visceral pleura."
+        },
+        {
+          "name": "Nodal Involvement Stage",
+          "value": "cN0 (Node Negative)",
+          "status": "optimal",
+          "description": "No radiographical evidence of mediastinal lymphadenopathy."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "vats_segmentectomy",
+          "name": "Anatomic VATS Segmentectomy (S1) + Lymph Node Dissection",
+          "impactDescription": "Curative surgical resection with parenchymal preservation for Stage IA.",
+          "healthBenefitPercent": 34,
+          "active": true
+        },
+        {
+          "id": "stereotactic_rt",
+          "name": "Stereotactic Body Radiotherapy (SBRT / SABR)",
+          "impactDescription": "Alternative ablative option if pulmonary function is marginal.",
+          "healthBenefitPercent": 20,
+          "active": false
+        },
+        {
+          "id": "molecular_targeted",
+          "name": "Adjuvant EGFR / ALK Targeted Inhibitor Therapy",
+          "impactDescription": "Reduces 5-year recurrence risk by 48% in biomarker-positive cases.",
+          "healthBenefitPercent": 16,
+          "active": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "STUDY-SPINE-77109",
+    "title": "Whole-Spine MRI (Sagittal T2) - L4-L5 / L5-S1 Disc Herniation & Thecal Impingement",
+    "shortDesc": "Multi-segment sagittal T2 spine survey demonstrating prominent lumbar disc desiccation and posterior protrusion with anterior thecal sac indentation.",
+    "thumbnailUrl": "/samples/spine_mri_sagittal.png",
+    "imageUrl": "/samples/spine_mri_sagittal.png",
+    "modality": "MR",
+    "bodyPart": "SPINE",
+    "severity": "high",
+    "anomalyDetected": true,
+    "primaryAnomaly": "L4-L5 & L5-S1 Intervertebral Disc Protrusion with Thecal Sac Impingement",
+    "affectedOrgan": "Lumbosacral Spinal Kinetic Axis",
+    "confidenceScore": 0.968,
+    "metadata": {
+      "sopInstanceUID": "1.2.840.10008.5.1.4.1.1.4.2024.7710923",
+      "studyInstanceUID": "1.2.840.113619.2.55.3.6046883.20240218",
+      "patientId": "PT-7710923",
+      "patientName": "ROSTOVA^ELENA",
+      "patientAge": "046Y",
+      "patientSex": "F",
+      "studyDate": "2025-11-04",
+      "modality": "MR",
+      "bodyPart": "SPINE",
+      "viewPosition": "LAT",
+      "kvp": 0,
+      "exposureTime": 3200,
+      "xrayTubeCurrent": 0,
+      "pixelSpacing": [
+        0.384,
+        0.384
+      ],
+      "bitsAllocated": 16,
+      "bitsStored": 12,
+      "photometricInterpretation": "MONOCHROME2",
+      "windowCenter": 450,
+      "windowWidth": 1200,
+      "manufacturer": "PHILIPS Ingenia 3.0T dStream NeuroSpine",
+      "institutionName": "UNIVERSITY ADVANCED SPINE & NEUROSURGERY CENTER"
+    },
+    "pathologySummary": "Whole spine sagittal T2-weighted MRI demonstrates intact cervical and thoracic cord signal with conus medullaris terminating normally at L1-L2. Significant focal intervertebral disc height loss and T2 signal desiccation at L4-L5 and L5-S1 with posterior disc herniation (5.8 mm extrusion) compressing the anterior thecal sac and abutting the descending L5 nerve roots. No cord syrinx or acute compression fracture.",
+    "findings": [
+      "Normal signal and caliber of the cervical and thoracic spinal cord; conus medullaris terminates at L1-L2 without tethering.",
+      "L4-L5 intervertebral disc exhibits 5.8 mm posterior protrusion with anterior thecal sac indentation.",
+      "L5-S1 disc demonstrates dehydration with moderate diffuse posterior annular bulge.",
+      "Neural foramina exhibit mild bilateral narrowing without complete nerve entrapment.",
+      "Vertebral alignment and lumbar lordosis are preserved; no marrow edema or acute spondylolisthesis."
+    ],
+    "recommendations": [
+      "Orthopedic Spine & Physiatry consultation for conservative radiculopathy management.",
+      "Targeted transforaminal epidural steroid injection (ESI) for acute sciatica relief.",
+      "Non-surgical physical rehabilitation: core spinal stabilization and McKenzie extension therapy.",
+      "Follow-up upright weight-bearing MRI if motor weakness or foot drop develops."
+    ],
+    "pathologyProbabilities": [
+      {
+        "name": "L4-L5 Disc Protrusion / Herniation",
+        "probability": 0.968,
+        "isAnomaly": true,
+        "category": "fracture"
+      },
+      {
+        "name": "Thecal Sac Effacement",
+        "probability": 0.884,
+        "isAnomaly": true,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Lumbar Spondylosis",
+        "probability": 0.742,
+        "isAnomaly": true,
+        "category": "fracture"
+      },
+      {
+        "name": "Spinal Canal Stenosis",
+        "probability": 0.512,
+        "isAnomaly": false,
+        "category": "parenchymal"
+      },
+      {
+        "name": "Acute Vertebral Fracture",
+        "probability": 0.015,
+        "isAnomaly": false,
+        "category": "fracture"
+      }
+    ],
+    "boundingBoxes": [
+      {
+        "x": 44,
+        "y": 67.5,
+        "width": 19,
+        "height": 11,
+        "label": "L4-L5 Disc Herniation (5.8mm)",
+        "confidence": 0.968,
+        "diameterMm": 15.6,
+        "densityHu": 45
+      }
+    ],
+    "heatmapCenter": {
+      "x": 0.52,
+      "y": 0.73,
+      "radius": 0.13,
+      "intensity": 0.96
+    },
+    "prognosis": {
+      "chronologicalAge": 46,
+      "biologicalOrganAge": 61,
+      "organName": "Lumbosacral Spinal Kinetic Axis",
+      "overallScore": 44,
+      "fiveYearSurvivalRate": 92,
+      "fiveYearComplicationRisk": 48,
+      "plainLanguageSummary": "In simple words: The lower back shock-absorbing cushions (discs) between vertebrae L4, L5, and S1 have worn down and are bulging backward into the spinal nerve canal. This presses on spinal nerves, causing lower back aching and shooting leg pain (sciatica). Left untreated, continuous nerve compression can cause chronic weakness and permanent nerve irritability. With structured core physical therapy, anti-inflammatory treatment, and spine-protecting movement habits, 88% of patients fully avoid spine surgery and regain strong, flexible mobility.",
+      "recommendationsPlan": [
+        {
+          "id": "s7-rec-1",
+          "category": "medical",
+          "title": "Spine Specialist & Physiatry Evaluation",
+          "simpleExplanation": "A back specialist checks nerve reflexes in your legs and confirms whether targeted anti-inflammatory care can quickly quiet down the irritated nerve.",
+          "actionStep": "Schedule an evaluation with a Spine Physiatrist or Neuro-Orthopedic specialist within 1 to 2 weeks.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "Prevents Nerve Damage"
+        },
+        {
+          "id": "s7-rec-2",
+          "category": "medical",
+          "title": "Targeted Epidural Anti-Inflammatory Injection (ESI)",
+          "simpleExplanation": "A gentle, precision-guided shot places calming medicine right next to the swollen spinal nerve to stop sciatica pain fast.",
+          "actionStep": "Consider a fluoroscopic transforaminal epidural injection if shooting leg pain restricts daily walking.",
+          "urgency": "Immediate (0-30 Days)",
+          "healthImpactBadge": "-70% Nerve Pain Within 48h"
+        },
+        {
+          "id": "s7-rec-3",
+          "category": "lifestyle",
+          "title": "McKenzie Back Extension & Core Strengthening",
+          "simpleExplanation": "Gentle backward bending movements help nudge the bulging disc material away from the sensitive nerve and build strong natural back support.",
+          "actionStep": "Perform 10 gentle standing or prone press-up back extensions 3 times daily under physical therapy guidance.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Re-centers Bulging Discs"
+        },
+        {
+          "id": "s7-rec-4",
+          "category": "lifestyle",
+          "title": "Ergonomic Lumbar Support & Safe Lifting",
+          "simpleExplanation": "Using a firm lower-back cushion when sitting and bending at your knees instead of your waist keeps disc pressure safe.",
+          "actionStep": "Maintain neutral spine posture while sitting and avoid lifting heavy items with a curved back.",
+          "urgency": "Daily Routine",
+          "healthImpactBadge": "Prevents Disc Re-injury"
+        },
+        {
+          "id": "s7-rec-5",
+          "category": "milestone",
+          "title": "6-Month Spine Recovery Check & Follow-Up MRI",
+          "simpleExplanation": "A follow-up scan lets your doctor see if the disc bulge has dried up and healed naturally over time.",
+          "actionStep": "Schedule a follow-up neurological review at month 6 to verify complete nerve canal clearance.",
+          "urgency": "Milestone Checkup",
+          "healthImpactBadge": "Confirms Long-Term Recovery"
+        }
+      ],
+      "trajectory": [
+        {
+          "year": 1,
+          "label": "Year 1 (Acute Phase)",
+          "baselineHealth": 60,
+          "withIntervention": 89,
+          "riskLevel": "moderate"
+        },
+        {
+          "year": 2,
+          "label": "Year 2 (Rehabilitation)",
+          "baselineHealth": 52,
+          "withIntervention": 92,
+          "riskLevel": "high"
+        },
+        {
+          "year": 3,
+          "label": "Year 3 (Core Stability)",
+          "baselineHealth": 45,
+          "withIntervention": 91,
+          "riskLevel": "high"
+        },
+        {
+          "year": 4,
+          "label": "Year 4 (Arthrosis Risk)",
+          "baselineHealth": 39,
+          "withIntervention": 90,
+          "riskLevel": "critical"
+        },
+        {
+          "year": 5,
+          "label": "Year 5 (Long-Term)",
+          "baselineHealth": 32,
+          "withIntervention": 88,
+          "riskLevel": "critical"
+        }
+      ],
+      "biomarkers": [
+        {
+          "name": "L4-L5 Disc Height Ratio",
+          "value": "38% Loss (Moderate-Severe)",
+          "status": "critical",
+          "description": "Significant chondral dehydration and disc collapse."
+        },
+        {
+          "name": "Thecal Sac AP Diameter",
+          "value": "11.4 mm (Mild Stenosis)",
+          "status": "warning",
+          "description": "Partial effacement of anterior epidural space."
+        },
+        {
+          "name": "Foraminal Encroachment",
+          "value": "Grade 1 Subarticular",
+          "status": "warning",
+          "description": "Proximity to exiting L5 nerve root sleeves."
+        },
+        {
+          "name": "Spinal Biological Age",
+          "value": "61 Years (+15 Accelerated)",
+          "status": "critical",
+          "description": "Premature mechanical degeneration of lumbar kinetic chain."
+        }
+      ],
+      "interventions": [
+        {
+          "id": "core_rehab",
+          "name": "Targeted Core Spine Stabilization & McKenzie Therapy",
+          "impactDescription": "Strengthens multifidus and transverse abdominis to decompress lumbar discs naturally.",
+          "healthBenefitPercent": 26,
+          "active": true
+        },
+        {
+          "id": "epidural_esi",
+          "name": "Fluoroscopic Transforaminal Epidural Steroid Injection",
+          "impactDescription": "Calms acute root irritation and halts inflammatory chemical radiculitis.",
+          "healthBenefitPercent": 18,
+          "active": true
+        },
+        {
+          "id": "microdiscectomy",
+          "name": "Minimally Invasive Endoscopic Microdiscectomy",
+          "impactDescription": "Surgical excision of sequestered disc fragment if conservative care fails.",
+          "healthBenefitPercent": 20,
+          "active": false
+        }
+      ]
+    }
+  }
+]

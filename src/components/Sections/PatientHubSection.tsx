@@ -77,12 +77,22 @@ export const PatientHubSection: React.FC<PatientHubSectionProps> = ({
         </div>
       </div>
 
-      {/* Prominent Upload Dropzone Box */}
-      <div className="upload-dropzone-box" onClick={() => fileInputRef.current?.click()}>
+      {/* Prominent Upload Dropzone Box with Drag & Drop */}
+      <div
+        className="upload-dropzone-box"
+        onClick={() => fileInputRef.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            onUploadCustomImage(e.dataTransfer.files[0]);
+          }
+        }}
+      >
         <input
           ref={fileInputRef}
           type="file"
-          accept=".dcm,image/png,image/jpeg,image/webp"
+          accept="image/*,.dcm,.dicom,.pdf,application/pdf"
           style={{ display: 'none' }}
           onChange={handleFileChange}
         />
@@ -90,8 +100,8 @@ export const PatientHubSection: React.FC<PatientHubSectionProps> = ({
           <Upload size={26} />
         </div>
         <div className="upload-text-content">
-          <h3>Upload DICOM or Radiograph File</h3>
-          <p>Click here or drag and drop any medical radiograph (DICOM .dcm, PNG, JPG, WebP) to open a new examination</p>
+          <h3>Upload Any Medical Scan, Screenshot, or PDF Document</h3>
+          <p>Click here or drag & drop ANY radiograph (DICOM, PNG, JPG, PDF, Screenshots, WebP) for instant AI diagnosis</p>
         </div>
         <button className="btn-primary" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
           <Upload size={15} />
@@ -144,7 +154,13 @@ export const PatientHubSection: React.FC<PatientHubSectionProps> = ({
               {/* Card Body: Thumbnail & Details */}
               <div className="card-body-row">
                 <div className="card-img-preview" onClick={() => onOpenWorkstation(study)}>
-                  <img src={study.thumbnailUrl} alt={study.title} />
+                  <img
+                    src={study.thumbnailUrl}
+                    alt={study.title}
+                    onError={(e) => {
+                      e.currentTarget.src = '/samples/leg_femur_fracture.jpg';
+                    }}
+                  />
                   <div className="img-hover-overlay">
                     <Activity size={20} />
                     <span>Open Viewer</span>

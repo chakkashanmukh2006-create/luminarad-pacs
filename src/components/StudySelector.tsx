@@ -6,7 +6,7 @@ interface StudySelectorProps {
   studies: ClinicalStudy[];
   selectedStudy: ClinicalStudy;
   onSelectStudy: (study: ClinicalStudy) => void;
-  onUploadCustomImage: (file: File) => void;
+  onUploadCustomImage: (file: File, targetBodyPart?: string) => void;
   onRunAnalysis: () => void;
   isAnalyzing: boolean;
 }
@@ -20,10 +20,13 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
   isAnalyzing,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [targetAnatomy, setTargetAnatomy] = React.useState<string>('AUTO');
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      onUploadCustomImage(e.target.files[0]);
+      const explicitPart = targetAnatomy === 'AUTO' ? undefined : targetAnatomy;
+      onUploadCustomImage(e.target.files[0], explicitPart);
+      e.target.value = '';
     }
   };
 
@@ -42,7 +45,14 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
                 title={study.shortDesc}
               >
                 <div className="chip-thumbnail-wrap">
-                  <img src={study.thumbnailUrl} alt={study.title} className="chip-thumbnail" />
+                  <img
+                    src={study.thumbnailUrl}
+                    alt={study.title}
+                    className="chip-thumbnail"
+                    onError={(e) => {
+                      e.currentTarget.src = '/samples/leg_femur_fracture.jpg';
+                    }}
+                  />
                   {study.anomalyDetected ? (
                     <span className="chip-alert-indicator" title="Pathological Anomaly Detected" />
                   ) : (
@@ -51,7 +61,31 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
                 </div>
                 <div className="chip-info">
                   <div className="chip-header">
-                    <span className="chip-modality">{study.modality} • {study.bodyPart}</span>
+                    <span className="chip-modality">
+                      {study.bodyPart === 'ABDOMEN'
+                        ? '🫃 ABDOMEN'
+                        : study.bodyPart === 'PELVIS'
+                        ? '🩻 PELVIS'
+                        : study.bodyPart === 'SHOULDER'
+                        ? '💪 SHOULDER'
+                        : study.bodyPart === 'FOOT'
+                        ? '🦶 FOOT'
+                        : study.bodyPart === 'KNEE'
+                        ? '🦵 KNEE'
+                        : study.bodyPart === 'HAND'
+                        ? '🖐️ HAND'
+                        : study.bodyPart === 'ELBOW'
+                        ? '🦾 ELBOW'
+                        : study.bodyPart === 'BRAIN'
+                        ? '🧠 BRAIN'
+                        : study.bodyPart === 'CHEST'
+                        ? (study.modality === 'CT' ? '🫁 LUNG CT' : '🫁 CHEST')
+                        : study.bodyPart === 'SPINE'
+                        ? '🦴 SPINE'
+                        : study.bodyPart === 'LEG'
+                        ? '🦵 LEG'
+                        : '🩻 SKELETAL'} • {study.modality}
+                    </span>
                     <span className="chip-id">{study.metadata.patientId}</span>
                   </div>
                   <div className="chip-patient">{study.metadata.patientName}</div>
@@ -61,22 +95,44 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
           })}
         </div>
 
-        {/* Custom DICOM / Image Upload */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".dcm,image/png,image/jpeg,image/webp"
-          style={{ display: 'none' }}
-          onChange={handleFileChange}
-        />
-        <button
-          className="btn-upload-dicom"
-          onClick={() => fileInputRef.current?.click()}
-          title="Upload local DICOM or Radiograph file"
-        >
-          <Upload size={14} />
-          <span>Upload DICOM</span>
-        </button>
+        {/* Custom DICOM / Image Upload with Anatomy Target Selector */}
+        <div className="upload-actions-cluster">
+          <select
+            className="upload-target-anatomy-select font-mono"
+            value={targetAnatomy}
+            onChange={(e) => setTargetAnatomy(e.target.value)}
+            title="Choose target organ for upload or let AI auto-detect"
+          >
+            <option value="AUTO">🤖 Auto-Detect Any Anatomy</option>
+            <option value="ABDOMEN">🫃 Stomach & Abdomen (GI)</option>
+            <option value="KNEE">🦵 Knee (Osteoarthritis)</option>
+            <option value="HAND">🖐️ Hand & Wrist (Fracture)</option>
+            <option value="ELBOW">🦾 Elbow (Effusion/Fracture)</option>
+            <option value="PELVIS">🩻 Pelvis & Hip Joint</option>
+            <option value="SHOULDER">💪 Shoulder & Clavicle</option>
+            <option value="FOOT">🦶 Foot & Ankle</option>
+            <option value="LEG">🦵 Leg & Femur</option>
+            <option value="SPINE">🦴 Spine MRI</option>
+            <option value="BRAIN">🧠 Brain MRI</option>
+            <option value="CHEST">🫁 Chest X-Ray</option>
+            <option value="CT">🫁 Chest CT Slice</option>
+          </select>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,.dcm,.dicom,.pdf,application/pdf"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+          <button
+            className="btn-upload-dicom"
+            onClick={() => fileInputRef.current?.click()}
+            title="Upload any radiograph image or DICOM"
+          >
+            <Upload size={14} />
+            <span>Upload Scan</span>
+          </button>
+        </div>
       </div>
 
       {/* Primary Action Button */}
@@ -230,6 +286,33 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
           max-width: 140px;
           overflow: hidden;
           text-overflow: ellipsis;
+        }
+
+        .upload-actions-cluster {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+
+        .upload-target-anatomy-select {
+          background: rgba(15, 23, 42, 0.85);
+          border: 1px solid rgba(6, 182, 212, 0.3);
+          border-radius: var(--radius-md);
+          color: #38bdf8;
+          font-size: 0.74rem;
+          font-weight: 600;
+          padding: 6px 10px;
+          cursor: pointer;
+          outline: none;
+          transition: all 0.2s ease;
+        }
+
+        .upload-target-anatomy-select:hover,
+        .upload-target-anatomy-select:focus {
+          border-color: #06b6d4;
+          background: rgba(20, 31, 56, 0.95);
+          box-shadow: 0 0 8px rgba(6, 182, 212, 0.3);
         }
 
         .btn-upload-dicom {

@@ -8,7 +8,9 @@ import {
   LayoutDashboard,
   Clock,
   FileText,
+  Server,
 } from 'lucide-react';
+import type { BackendHealth } from '../services/api';
 
 export type AppSection = 'patients' | 'workstation' | 'prognosis' | 'training' | 'report';
 
@@ -17,6 +19,8 @@ interface NavbarProps {
   setActiveSection: (section: AppSection) => void;
   isAnalyzing: boolean;
   selectedPatientName: string;
+  backendHealth?: BackendHealth | null;
+  onRefreshHealth?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -24,7 +28,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveSection,
   isAnalyzing,
   selectedPatientName,
+  backendHealth,
+  onRefreshHealth,
 }) => {
+  const isBackendOnline = backendHealth?.status === 'online';
+
   return (
     <header className="navbar-container">
       <div className="navbar-left">
@@ -42,11 +50,25 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         <div className="system-telemetry">
-          <div className="telemetry-pill">
-            <span className="telemetry-dot online" />
-            <span className="telemetry-label">PACS Core:</span>
-            <span className="telemetry-value">ONLINE</span>
+          {/* Real-time Backend Connection Pill */}
+          <div
+            className={`telemetry-pill backend-pill ${isBackendOnline ? 'backend-online' : 'backend-offline'}`}
+            onClick={onRefreshHealth}
+            title={
+              isBackendOnline
+                ? `FastAPI Backend Online\nService: ${backendHealth?.service}\nPort: 8000 (Localhost)\nDevice: ${backendHealth?.accelerationDevice}\nPing: ${backendHealth?.latencyMs}ms\nClick to re-ping`
+                : 'Backend offline - click to retry connection to http://localhost:8000'
+            }
+            style={{ cursor: 'pointer' }}
+          >
+            <span className={`telemetry-dot ${isBackendOnline ? 'online' : 'offline'}`} />
+            <Server size={13} className="telemetry-icon" style={{ color: isBackendOnline ? '#10b981' : '#f59e0b' }} />
+            <span className="telemetry-label">Backend:</span>
+            <span className="telemetry-value" style={{ color: isBackendOnline ? '#34d399' : '#fbbf24' }}>
+              {isBackendOnline ? `FastAPI :8000 (${backendHealth?.latencyMs ?? 0}ms)` : 'CONNECTING...'}
+            </span>
           </div>
+
           <div className="telemetry-pill">
             <Cpu size={13} className="telemetry-icon" />
             <span className="telemetry-label">DL Vision:</span>
@@ -231,6 +253,30 @@ export const Navbar: React.FC<NavbarProps> = ({
         .telemetry-dot.online {
           background-color: var(--emerald-success);
           box-shadow: 0 0 8px var(--emerald-success);
+        }
+
+        .telemetry-dot.offline {
+          background-color: var(--amber-warning, #f59e0b);
+          box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+        }
+
+        .backend-pill {
+          transition: all 0.2s ease;
+        }
+
+        .backend-pill:hover {
+          border-color: rgba(16, 185, 129, 0.4);
+          background: rgba(16, 185, 129, 0.08);
+        }
+
+        .backend-pill.backend-online {
+          border-color: rgba(16, 185, 129, 0.25);
+          background: rgba(16, 185, 129, 0.05);
+        }
+
+        .backend-pill.backend-offline {
+          border-color: rgba(245, 158, 11, 0.3);
+          background: rgba(245, 158, 11, 0.05);
         }
 
         .telemetry-label {

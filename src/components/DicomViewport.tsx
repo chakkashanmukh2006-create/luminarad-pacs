@@ -14,6 +14,7 @@ interface DicomViewportProps {
   study: ClinicalStudy;
   isAnalyzing: boolean;
   hasAnalyzed: boolean;
+  onUpdateAnatomy?: (bodyPart: string) => void;
 }
 
 interface Measurement {
@@ -28,6 +29,7 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
   study,
   isAnalyzing,
   hasAnalyzed,
+  onUpdateAnatomy,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -77,8 +79,18 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
     setCurrentCaliper(null);
 
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = study.imageUrl;
+    // Only set crossOrigin for remote absolute URLs on different origin; never for blob or relative paths
+    if (study.imageUrl.startsWith('http://') || study.imageUrl.startsWith('https://')) {
+      try {
+        const parsed = new URL(study.imageUrl);
+        if (parsed.origin !== window.location.origin) {
+          img.crossOrigin = 'anonymous';
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     img.onload = () => {
       imageObjRef.current = img;
       setImageLoaded(true);
@@ -107,6 +119,14 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
       renderBaseImage(natW, natH);
       renderHeatmap(natW, natH);
     };
+
+    img.onerror = () => {
+      // If error occurs, fallback image in DOM still renders seamlessly
+      console.warn('Canvas image preload failed, fallback image active for:', study.imageUrl);
+      setImageLoaded(true);
+    };
+
+    img.src = study.imageUrl;
   }, [study.id, study.imageUrl]);
 
   // Handle Preset changes
@@ -158,13 +178,19 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
 
     ctx.clearRect(0, 0, w, h);
 
-    // Compute contrast/brightness filter based on Window Width and Window Center
-    const contrastRatio = Math.min(Math.max(350 / (windowWidth || 350), 0.5), 2.5);
-    const brightnessRatio = Math.min(Math.max(1 + (windowCenter - 40) / 400, 0.4), 2.0);
+    // Safely compute contrast/brightness filter based on Window Width and Window Center
+    const safeWW = Number.isFinite(windowWidth) && windowWidth > 0 ? windowWidth : 350;
+    const safeWC = Number.isFinite(windowCenter) ? windowCenter : 40;
+    const contrastRatio = Math.min(Math.max(350 / safeWW, 0.5), 2.5);
+    const brightnessRatio = Math.min(Math.max(1 + (safeWC - 40) / 400, 0.4), 2.0);
 
-    ctx.filter = `contrast(${contrastRatio * 100}%) brightness(${brightnessRatio * 100}%) ${
-      isInverted ? 'invert(100%)' : ''
-    }`;
+    try {
+      ctx.filter = `contrast(${contrastRatio * 100}%) brightness(${brightnessRatio * 100}%) ${
+        isInverted ? 'invert(100%)' : ''
+      }`;
+    } catch {
+      ctx.filter = 'none';
+    }
 
     ctx.drawImage(img, 0, 0, w, h);
     ctx.filter = 'none';
@@ -332,6 +358,14 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
     setMeasurements([]);
   };
 
+  const safeWW = Number.isFinite(windowWidth) && windowWidth > 0 ? windowWidth : 350;
+  const safeWC = Number.isFinite(windowCenter) ? windowCenter : 40;
+  const contrastRatio = Math.min(Math.max(350 / safeWW, 0.5), 2.5);
+  const brightnessRatio = Math.min(Math.max(1 + (safeWC - 40) / 400, 0.4), 2.0);
+  const imageFilterStyle = `contrast(${contrastRatio * 100}%) brightness(${brightnessRatio * 100}%) ${
+    isInverted ? 'invert(100%)' : ''
+  }`;
+
   return (
     <div className="dicom-workstation-container">
       {/* Top Workstation Controls Bar */}
@@ -472,6 +506,78 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
             />
           </div>
         </div>
+
+        <div className="anatomy-indicator-chip">
+          <span className="anatomy-chip-badge">
+            {study.bodyPart === 'ABDOMEN'
+              ? '🫃 ABDOMEN'
+              : study.bodyPart === 'PELVIS'
+              ? '🩻 PELVIS'
+              : study.bodyPart === 'SHOULDER'
+              ? '💪 SHOULDER'
+              : study.bodyPart === 'FOOT'
+              ? '🦶 FOOT'
+              : study.bodyPart === 'KNEE'
+              ? '🦵 KNEE'
+              : study.bodyPart === 'HAND'
+              ? '🖐️ HAND'
+              : study.bodyPart === 'ELBOW'
+              ? '🦾 ELBOW'
+              : study.bodyPart === 'BRAIN'
+              ? '🧠 BRAIN'
+              : study.bodyPart === 'CHEST'
+              ? (study.modality === 'CT' ? '🫁 LUNG CT' : '🫁 CHEST')
+              : study.bodyPart === 'SPINE'
+              ? '🦴 SPINE'
+              : study.bodyPart === 'LEG'
+              ? '🦵 LEG'
+              : '🩻 SKELETAL'}
+          </span>
+          {onUpdateAnatomy ? (
+            <select
+              className="anatomy-selector-dropdown font-mono"
+              value={study.bodyPart === 'CHEST' && study.modality === 'CT' ? 'CT' : study.bodyPart}
+              onChange={(e) => onUpdateAnatomy(e.target.value)}
+              title="Change or Override Target Scan Anatomy"
+            >
+              <option value="ABDOMEN">🫃 Abdomen & GI (Stomach Barium Fluoroscopy)</option>
+              <option value="KNEE">🦵 Knee (Osteoarthritis KL 3-4)</option>
+              <option value="HAND">🖐️ Hand (Boxer's Fracture)</option>
+              <option value="ELBOW">🦾 Elbow (Fat Pad & Radial Head)</option>
+              <option value="PELVIS">🩻 Pelvis & Hip (Acetabulofemoral Joint)</option>
+              <option value="SHOULDER">💪 Shoulder & Clavicle (Glenohumeral)</option>
+              <option value="FOOT">🦶 Foot & Ankle (Plantar Calcaneal Spur)</option>
+              <option value="LEG">🦵 Leg & Femur (Cortical Shaft Fracture)</option>
+              <option value="SPINE">🦴 Spine MRI (Disc Herniation)</option>
+              <option value="BRAIN">🧠 Brain MRI (Glioblastoma)</option>
+              <option value="CHEST">🫁 Chest X-Ray (Solitary Nodule)</option>
+              <option value="CT">🫁 Chest CT (Adenocarcinoma)</option>
+              <option value="SKELETAL">🩻 Skeletal & Orthopedic Survey</option>
+            </select>
+          ) : (
+            <span className="anatomy-chip-title">
+              {study.bodyPart === 'ABDOMEN'
+                ? 'Upper GI Barium Series'
+                : study.bodyPart === 'PELVIS'
+                ? 'Pelvic Radiograph'
+                : study.bodyPart === 'SHOULDER'
+                ? 'Shoulder Articulation'
+                : study.bodyPart === 'FOOT'
+                ? 'Foot & Ankle Radiograph'
+                : study.bodyPart === 'KNEE'
+                ? 'Knee Osteoarthritis'
+                : study.bodyPart === 'CHEST' && study.modality === 'CT'
+                ? 'Axial Lung CT Slice'
+                : study.bodyPart === 'BRAIN'
+                ? 'Axial Brain FLAIR'
+                : study.bodyPart === 'SPINE'
+                ? 'Sagittal Spine MRI'
+                : study.bodyPart === 'HAND'
+                ? "Hand Boxer's Fracture"
+                : study.bodyPart}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Main Medical DICOM Canvas Viewport */}
@@ -497,14 +603,33 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
             transformOrigin: '0 0',
           }}
         >
-          {/* Base Radiograph Canvas */}
+          {/* Hardware-accelerated base radiograph element - guarantees 100% visibility */}
+          <img
+            src={study.imageUrl}
+            alt={study.title}
+            className="dicom-base-native-img"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'fill',
+              filter: imageFilterStyle,
+              pointerEvents: 'none',
+              userSelect: 'none',
+              display: 'block',
+            }}
+          />
           <canvas ref={canvasRef} className="dicom-base-canvas" />
+          <canvas
+            ref={heatmapCanvasRef}
+            className="dicom-heatmap-canvas"
+            style={{ opacity: showHeatmap ? heatmapOpacity : 0 }}
+          />
 
-          {/* Grad-CAM Heatmap Canvas */}
-          <canvas ref={heatmapCanvasRef} className="dicom-heatmap-canvas" />
-
-          {/* Caliper Measurement SVG Layer */}
-          <svg className="caliper-svg-layer">
+          {/* SVG Caliper Overlay */}
+          <svg className="caliper-svg-layer" width={canvasDims.width} height={canvasDims.height}>
             {measurements.map((m, idx) => (
               <g key={idx} className="caliper-group">
                 <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} className="caliper-line" />
@@ -559,13 +684,12 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
                   <div className="box-corner bl" />
                   <div className="box-corner br" />
 
-                  <div className="anomaly-tag-badge">
-                    <span className="anomaly-tag-alert">●</span>
-                    <span className="anomaly-tag-label">{box.label}</span>
-                    <span className="anomaly-tag-conf">{(box.confidence * 100).toFixed(1)}%</span>
+                  <div className="box-tag">
+                    <span className="tag-label">{box.label}</span>
+                    <span className="tag-conf">{(box.confidence * 100).toFixed(1)}%</span>
                   </div>
 
-                  <div className="anomaly-dimension-pill">
+                  <div className="box-recist-badge">
                     d: {box.diameterMm} mm | {box.densityHu} HU
                   </div>
                 </div>
@@ -587,7 +711,28 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
 
         <div className="dicom-hud hud-top-right">
           <div className="hud-primary">
-            MOD: {study.metadata.modality} ({study.metadata.viewPosition})
+            MOD: {study.metadata.modality} ({study.metadata.viewPosition}) • {study.metadata.bodyPart}
+          </div>
+          <div className="hud-line" style={{ color: '#38bdf8', fontWeight: 700, letterSpacing: '0.04em' }}>
+            {study.bodyPart === 'ABDOMEN'
+              ? '🫃 UPPER GI FLUOROSCOPY (BARIUM SERIES)'
+              : study.bodyPart === 'PELVIS'
+              ? '🩻 PELVIC RADIOGRAPH (HIP & SACRUM)'
+              : study.bodyPart === 'SHOULDER'
+              ? '💪 SHOULDER RADIOGRAPH (GLENOHUMERAL)'
+              : study.bodyPart === 'FOOT'
+              ? '🦶 FOOT & ANKLE RADIOGRAPH'
+              : study.bodyPart === 'KNEE'
+              ? '🦵 KNEE RADIOGRAPH (OSTEOARTHRITIS)'
+              : study.bodyPart === 'HAND'
+              ? "🖐️ HAND RADIOGRAPH (BOXER'S FRACTURE)"
+              : study.bodyPart === 'BRAIN'
+              ? '🧠 BRAIN MRI (CEREBRAL CORTEX)'
+              : study.bodyPart === 'CHEST'
+              ? (study.modality === 'CT' ? '🫁 CHEST CT (AXIAL LUNG SLICE)' : '🫁 CHEST RADIOGRAPH (PULMONARY)')
+              : study.bodyPart === 'SPINE'
+              ? '🦴 SPINE MRI (SAGITTAL LUMBAR)'
+              : '🦵 SKELETAL RADIOGRAPH (ORTHOPEDIC)'}
           </div>
           <div className="hud-line">PART: {study.metadata.bodyPart}</div>
           <div className="hud-line">DATE: {study.metadata.studyDate}</div>
@@ -638,10 +783,49 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
           align-items: center;
           gap: 10px;
           padding: 8px 16px;
-          background: rgba(12, 19, 36, 0.95);
+          background: rgba(14, 23, 42, 0.95);
           border-bottom: 1px solid var(--border-subtle);
-          overflow-x: auto;
-          z-index: 30;
+          z-index: 10;
+          flex-wrap: wrap;
+        }
+
+        .anatomy-indicator-chip {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-left: auto;
+          padding: 4px 12px;
+          background: rgba(56, 189, 248, 0.08);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          border-radius: 999px;
+          font-size: 0.75rem;
+          font-family: var(--font-mono);
+        }
+
+        .anatomy-chip-badge {
+          font-weight: 700;
+          color: #38bdf8;
+        }
+
+        .anatomy-chip-title {
+          color: var(--text-secondary);
+          font-size: 0.72rem;
+        }
+
+        .anatomy-selector-dropdown {
+          background: transparent;
+          border: none;
+          color: #e2e8f0;
+          font-size: 0.74rem;
+          font-weight: 600;
+          cursor: pointer;
+          outline: none;
+          padding: 2px 4px;
+        }
+
+        .anatomy-selector-dropdown option {
+          background: #0f172a;
+          color: #f1f5f9;
         }
 
         .tool-group {
@@ -783,6 +967,9 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
 
         .canvas-transform-layer {
           position: absolute;
+          top: 0;
+          left: 0;
+          transform-origin: 0 0;
         }
 
         .dicom-base-canvas {

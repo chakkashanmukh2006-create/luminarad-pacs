@@ -1,5 +1,21 @@
-export type Modality = 'DX' | 'CR' | 'CT' | 'MR';
-export type BodyPart = 'CHEST' | 'LEG' | 'EXTREMITY' | 'KNEE' | 'SPINE' | 'BRAIN' | 'ABDOMEN';
+export type Modality = 'DX' | 'CR' | 'CT' | 'MR' | 'RF' | 'PX';
+export type BodyPart =
+  | 'CHEST'
+  | 'LEG'
+  | 'EXTREMITY'
+  | 'KNEE'
+  | 'SPINE'
+  | 'BRAIN'
+  | 'ABDOMEN'
+  | 'HAND'
+  | 'WRIST'
+  | 'PELVIS'
+  | 'SHOULDER'
+  | 'FOOT'
+  | 'ELBOW'
+  | 'SKULL'
+  | 'SKELETAL'
+  | (string & {});
 export type Severity = 'critical' | 'high' | 'moderate' | 'normal';
 
 export interface BoundingBox {
