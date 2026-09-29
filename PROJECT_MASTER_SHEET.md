@@ -52,7 +52,7 @@ graph TB
     end
 
     subgraph Middleware ["Network & Protocol Layer"]
-        Proxy["Vite HTTP Proxy (/api -> :8000)"]
+        Proxy["Vite HTTP Proxy (/api -> :8008)"]
         CORS["CORS Middleware (Cross-Origin Resource Sharing)"]
         REST["RESTful JSON & Multipart Form Protocols"]
     end
@@ -255,13 +255,13 @@ python3 -m pip install -r backend/requirements.txt
 
 ### Step 2: Start Both Servers (One-Click)
 ```bash
-# Starts FastAPI on :8000 and Vite on :5173 concurrently:
+# Starts FastAPI on :8008 and Vite on :5173 concurrently:
 npm run dev:all
 ```
 *Alternatively, you can run `./start.sh` or start them in separate terminals:*
 ```bash
 # Terminal 1: Backend
-python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8008 --reload
 
 # Terminal 2: Frontend
 npm run dev
@@ -269,7 +269,7 @@ npm run dev
 
 ### Step 3: Access the Application
 - **Frontend PACS UI:** [http://localhost:5173](http://localhost:5173)
-- **FastAPI Telemetry & Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **FastAPI Telemetry & Docs:** [http://localhost:8008/docs](http://localhost:8008/docs)
 
 ### Step 4: Verify Code Quality & Type Safety
 ```bash

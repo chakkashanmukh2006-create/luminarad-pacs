@@ -43,7 +43,7 @@
 
 ```mermaid
 graph TD
-    Client[Web Browser / React 19 Client\nPort 5173] -->|Vite Reverse Proxy /api| Backend[FastAPI Server\nPort 8000]
+    Client[Web Browser / React 19 Client\nPort 5173] -->|Vite Reverse Proxy /api| Backend[FastAPI Server\nPort 8008]
     
     subgraph Frontend ["Frontend Workstation (React 19 + TypeScript + Vite)"]
         UI_Nav[PACS Navigation & System Telemetry]
@@ -126,7 +126,7 @@ Interactive in-browser training console connected to major medical benchmarks:
 
 ## 📡 API Reference & OpenAPI Schema
 
-The FastAPI backend exposes fully documented REST endpoints (accessible via Swagger UI at `http://localhost:8000/docs`):
+The FastAPI backend exposes fully documented REST endpoints (accessible via Swagger UI at `http://localhost:8008/docs`):
 
 ### 1. System Telemetry & Health
 ```http
@@ -241,8 +241,8 @@ npm run dev:all
 ```
 
 * **Frontend Workstation**: [http://localhost:5173](http://localhost:5173)
-* **Backend API Server**: [http://localhost:8000](http://localhost:8000)
-* **Interactive Swagger Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+* **Backend API Server**: [http://localhost:8008](http://localhost:8008)
+* **Interactive Swagger Docs**: [http://localhost:8008/docs](http://localhost:8008/docs)
 
 ### 4. Production Build Validation
 ```bash

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "server": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload",
+    "server": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8008 --reload",
     "dev:all": "concurrently -n \"BACKEND,FRONTEND\" -c \"magenta,cyan\" \"npm run server\" \"npm run dev\"",
     "start": "npm run dev:all",
     "build": "tsc -b && vite build",
