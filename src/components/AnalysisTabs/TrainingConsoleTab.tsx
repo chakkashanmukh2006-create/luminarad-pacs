@@ -216,19 +216,19 @@ export const TrainingConsoleTab: React.FC<TrainingConsoleTabProps> = () => {
                 <div className="ai-grid-4">
                   <div className="ai-stat-tile">
                     <span className="ai-stat-label">Test AUROC</span>
-                    <span className="ai-stat-value">{test.auroc.toFixed(4)}</span>
+                    <span className="ai-stat-value">{test.auroc !== null ? test.auroc.toFixed(4) : 'N/A'}</span>
                   </div>
                   <div className="ai-stat-tile">
                     <span className="ai-stat-label">Test AUPRC</span>
-                    <span className="ai-stat-value">{test.auprc.toFixed(4)}</span>
+                    <span className="ai-stat-value">{test.auprc !== null ? test.auprc.toFixed(4) : 'N/A'}</span>
                   </div>
                   <div className="ai-stat-tile">
                     <span className="ai-stat-label">Sensitivity (Recall)</span>
-                    <span className="ai-stat-value">{test.sensitivity.toFixed(4)}</span>
+                    <span className="ai-stat-value">{test.sensitivity !== null ? test.sensitivity.toFixed(4) : 'N/A'}</span>
                   </div>
                   <div className="ai-stat-tile">
                     <span className="ai-stat-label">Specificity</span>
-                    <span className="ai-stat-value">{test.specificity.toFixed(4)}</span>
+                    <span className="ai-stat-value">{test.specificity !== null ? test.specificity.toFixed(4) : 'N/A'}</span>
                   </div>
                   <div className="ai-stat-tile">
                     <span className="ai-stat-label">Accuracy</span>
@@ -315,12 +315,12 @@ export const TrainingConsoleTab: React.FC<TrainingConsoleTabProps> = () => {
                   yMax={1}
                   series={[
                     {
-                      label: `Val (${data.roc_curve.validation_auroc.toFixed(3)})`,
+                      label: `Val (${data.roc_curve.validation_auroc !== null ? data.roc_curve.validation_auroc.toFixed(3) : 'N/A'})`,
                       color: '#0B2545',
                       points: data.roc_curve.validation_points.map((p) => ({ x: p.fpr, y: p.tpr })),
                     },
                     {
-                      label: `Test (${data.roc_curve.test_auroc.toFixed(3)})`,
+                      label: `Test (${data.roc_curve.test_auroc !== null ? data.roc_curve.test_auroc.toFixed(3) : 'N/A'})`,
                       color: '#2563EB',
                       points: data.roc_curve.test_points.map((p) => ({ x: p.fpr, y: p.tpr })),
                     },

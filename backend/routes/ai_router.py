@@ -12,6 +12,7 @@ Reuses all existing Phase 1–5 classes directly without duplicating business lo
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -20,7 +21,8 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend.ai.comparison import compare_with_prior
@@ -43,6 +45,20 @@ from backend.ai.style import (
     style_from_profile_record,
 )
 from backend.ml.inference import ChestXRayInferenceService
+from backend.ml.retrain_dataset import (
+    DEFAULT_UPLOAD_ROOT,
+    MAX_ZIP_BYTES,
+    DatasetValidationError,
+    get_uploaded_dataset,
+    ingest_dataset_zip,
+    list_uploaded_datasets,
+)
+from backend.ml.retrain_manager import (
+    ACTIVE_STATUSES as RETRAIN_ACTIVE_STATUSES,
+    RetrainingJobManager,
+    TrainingConflictError,
+    TrainingJobNotFoundError,
+)
 from backend.auth import (
     AuthenticatedClinician,
     require_approver_clinician,
@@ -74,6 +90,8 @@ class AIServiceContainer:
         workflow_service: Optional[RadiologyWorkflowService] = None,
         auditor: Optional[ClinicalGuardrailAuditor] = None,
         dl_service: Optional[ChestXRayInferenceService] = None,
+        retrain_manager: Optional[RetrainingJobManager] = None,
+        retrain_upload_root: Optional[Path] = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.store = store or SQLiteStore(self.settings.resolved_sqlite_path)
@@ -83,6 +101,8 @@ class AIServiceContainer:
         self._llm_router = llm_router
         self._workflow_service = workflow_service
         self._dl_service = dl_service
+        self._retrain_manager = retrain_manager
+        self.retrain_upload_root = Path(retrain_upload_root) if retrain_upload_root else DEFAULT_UPLOAD_ROOT
         self._init_lock = threading.RLock()
 
     def get_dl_service(self) -> ChestXRayInferenceService:
@@ -90,6 +110,16 @@ class AIServiceContainer:
             if self._dl_service is None:
                 self._dl_service = ChestXRayInferenceService()
             return self._dl_service
+
+    def get_retrain_manager(self) -> RetrainingJobManager:
+        with self._init_lock:
+            if self._retrain_manager is None:
+                dl_svc = self.get_dl_service()
+                self._retrain_manager = RetrainingJobManager(
+                    artifacts_dir=dl_svc.artifacts_dir,
+                    upload_root=self.retrain_upload_root,
+                )
+            return self._retrain_manager
 
     def get_retriever(self) -> MedicalRAGRetriever:
         with self._init_lock:
@@ -1262,12 +1292,12 @@ def get_dl_model_status(
     return container.get_dl_service().status()
 
 
-@router.get("/dl/artifacts", summary="Read actual saved Phase DL-2 training & evaluation JSON artifacts")
+@router.get("/dl/artifacts", summary="Read actual saved training & evaluation JSON artifacts for active checkpoint")
 def get_dl_artifacts(
     container: AIServiceContainer = Depends(get_ai_container),
 ):
     dl_svc = container.get_dl_service()
-    artifacts_dir = dl_svc.artifacts_dir
+    artifacts_dir = dl_svc.get_active_artifacts_dir()
 
     def _read_json(name: str) -> Optional[Any]:
         p = artifacts_dir / name
@@ -1288,3 +1318,239 @@ def get_dl_artifacts(
         "confusion_matrix": _read_json("confusion_matrix.json"),
         "roc_curve": _read_json("roc_curve.json"),
     }
+
+
+# ---------------------------------------------------------------------------
+# 15. Live DenseNet-121 Dataset Upload, Retraining & Versioned Checkpoints
+# ---------------------------------------------------------------------------
+
+class StartRetrainRequest(BaseModel):
+    dataset_id: str = Field(..., min_length=3, max_length=120)
+    epochs: int = Field(default=3, ge=1, le=30, description="Total epochs across head + finetune stages.")
+    batch_size: Literal[4, 8, 16, 32] = Field(default=8, description="Safe default 8 for Apple M1 8 GB RAM.")
+    learning_rate: float = Field(default=1e-4, ge=1e-6, le=1e-1, description="Fine-tune LR (head uses up to 10x).")
+    seed: int = Field(default=42, ge=0, le=999999)
+    use_pretrained: bool = Field(default=True, description="Use ImageNet-1K DenseNet-121 backbone weights.")
+    evaluate_on_original_test: bool = Field(
+        default=True,
+        description="Evaluate on the untouched original held-out test set if present locally.",
+    )
+    device: Literal["auto", "mps", "cpu"] = Field(default="auto")
+
+
+@router.post(
+    "/dl/datasets/upload",
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload and validate a NORMAL/ + PNEUMONIA/ ZIP dataset for live retraining",
+)
+async def upload_retrain_dataset(
+    file: UploadFile = File(...),
+    dataset_name: Optional[str] = Form(default=None),
+    val_ratio: float = Form(default=0.20),
+    seed: int = Form(default=42),
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    raw_bytes = await file.read(MAX_ZIP_BYTES + 1)
+    if len(raw_bytes) > MAX_ZIP_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail={
+                "error_code": "ZIP_TOO_LARGE",
+                "message": f"Uploaded ZIP exceeds {MAX_ZIP_BYTES // (1024 * 1024)} MB safety limit.",
+            },
+        )
+    try:
+        summary = ingest_dataset_zip(
+            raw_bytes,
+            original_filename=file.filename or "dataset.zip",
+            dataset_name=dataset_name,
+            val_ratio=val_ratio,
+            seed=seed,
+            upload_root=container.retrain_upload_root,
+            artifacts_dir=container.get_dl_service().artifacts_dir,
+        )
+    except DatasetValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error_code": exc.code,
+                "message": str(exc),
+                "details": exc.details,
+            },
+        ) from exc
+    return summary
+
+
+@router.get("/dl/datasets", summary="List validated uploaded retraining datasets")
+def list_retrain_datasets(
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    return {"datasets": list_uploaded_datasets(container.retrain_upload_root)}
+
+
+@router.get("/dl/datasets/{dataset_id}", summary="Get metadata for a validated retraining dataset")
+def get_retrain_dataset(
+    dataset_id: str,
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    rec = get_uploaded_dataset(dataset_id, container.retrain_upload_root)
+    if rec is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error_code": "DATASET_NOT_FOUND", "message": f"Dataset '{dataset_id}' not found."},
+        )
+    return rec
+
+
+@router.post(
+    "/dl/train/start",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Start a real asynchronous DenseNet-121 retraining job",
+)
+def start_retrain_job(
+    req: StartRetrainRequest,
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    mgr = container.get_retrain_manager()
+    try:
+        return mgr.start_job(
+            dataset_id=req.dataset_id,
+            epochs=req.epochs,
+            batch_size=req.batch_size,
+            learning_rate=req.learning_rate,
+            seed=req.seed,
+            use_pretrained=req.use_pretrained,
+            evaluate_on_original_test=req.evaluate_on_original_test,
+            device_preference=req.device,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error_code": "DATASET_NOT_FOUND", "message": str(exc)},
+        ) from exc
+    except TrainingConflictError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error_code": "TRAINING_ALREADY_RUNNING", "message": str(exc)},
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error_code": "INVALID_TRAINING_CONFIG", "message": str(exc)},
+        ) from exc
+
+
+@router.get("/dl/train/jobs", summary="List live and historical retraining jobs")
+def list_retrain_jobs(
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    return container.get_retrain_manager().list_jobs()
+
+
+@router.get("/dl/train/{job_id}", summary="Get live status and actual per-epoch metrics for a retraining job")
+def get_retrain_job(
+    job_id: str,
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    try:
+        return container.get_retrain_manager().get_job(job_id)
+    except TrainingJobNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error_code": "TRAINING_JOB_NOT_FOUND", "message": str(exc)},
+        ) from exc
+
+
+@router.get(
+    "/dl/train/{job_id}/stream",
+    summary="Stream real-time retraining progress via Server-Sent Events (SSE)",
+)
+async def stream_retrain_job(
+    job_id: str,
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    mgr = container.get_retrain_manager()
+    try:
+        initial = mgr.get_job(job_id)
+    except TrainingJobNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error_code": "TRAINING_JOB_NOT_FOUND", "message": str(exc)},
+        ) from exc
+
+    async def event_generator():
+        last_sent = ""
+        first_payload = json.dumps(initial)
+        last_sent = first_payload
+        yield f"data: {first_payload}\n\n"
+        if initial.get("status") not in RETRAIN_ACTIVE_STATUSES:
+            return
+        while True:
+            await asyncio.sleep(0.8)
+            try:
+                snap = mgr.get_job(job_id)
+            except TrainingJobNotFoundError:
+                break
+            payload = json.dumps(snap)
+            if payload != last_sent:
+                last_sent = payload
+                yield f"data: {payload}\n\n"
+            else:
+                yield ": heartbeat\n\n"
+            if snap.get("status") not in RETRAIN_ACTIVE_STATUSES:
+                break
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.get("/dl/checkpoints", summary="List baseline-dl2 and all versioned retrained checkpoints")
+def list_dl_checkpoints(
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    return container.get_dl_service().list_checkpoints()
+
+
+@router.post(
+    "/dl/checkpoints/rollback",
+    summary="Roll back active inference model to the previous checkpoint",
+)
+def rollback_dl_checkpoint(
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    try:
+        return container.get_dl_service().rollback_checkpoint()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error_code": "ROLLBACK_UNAVAILABLE", "message": str(exc)},
+        ) from exc
+
+
+@router.post(
+    "/dl/checkpoints/{version_id}/activate",
+    summary="Validate and explicitly activate a versioned checkpoint for live inference",
+)
+def activate_dl_checkpoint(
+    version_id: str,
+    container: AIServiceContainer = Depends(get_ai_container),
+):
+    try:
+        return container.get_dl_service().activate_checkpoint(version_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error_code": "CHECKPOINT_NOT_FOUND", "message": str(exc)},
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error_code": "INVALID_CHECKPOINT", "message": str(exc)},
+        ) from exc

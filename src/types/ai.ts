@@ -321,6 +321,10 @@ export interface DLModelStatus {
   inference_source: string;
   available: boolean;
   loaded_in_memory: boolean;
+  active_version_id?: string;
+  previous_version_id?: string | null;
+  can_rollback?: boolean;
+  versions_count?: number;
   architecture?: string | null;
   classes: string[];
   checkpoint_present: boolean;
@@ -396,14 +400,14 @@ export interface DLArtifactsResponse {
     validation_metrics?: Record<string, unknown>;
     test_metrics?: {
       threshold: number;
-      auroc: number;
-      auprc: number;
+      auroc: number | null;
+      auprc: number | null;
       accuracy: number;
       precision: number;
       recall: number;
       f1: number;
-      sensitivity: number;
-      specificity: number;
+      sensitivity: number | null;
+      specificity: number | null;
       confusion_matrix: { labels: string[]; matrix: number[][]; tn: number; fp: number; fn: number; tp: number };
       support: { total: number; normal: number; pneumonia: number };
     };
@@ -411,12 +415,181 @@ export interface DLArtifactsResponse {
   confusion_matrix: {
     threshold: number;
     validation: { matrix: number[][]; tn: number; fp: number; fn: number; tp: number };
-    test: { matrix: number[][]; tn: number; fp: number; fn: number; tp: number };
+    test: { matrix: number[][]; tn: number; fp: number; fn: number; tp: number } | null;
   } | null;
   roc_curve: {
-    validation_auroc: number;
-    test_auroc: number;
+    validation_auroc: number | null;
+    test_auroc: number | null;
     validation_points: Array<{ fpr: number; tpr: number }>;
     test_points: Array<{ fpr: number; tpr: number }>;
   } | null;
+}
+
+// ---------------------------------------------------------------------------
+// Live Model Retraining & Versioned Checkpoint Management Types
+// ---------------------------------------------------------------------------
+
+export interface RetrainDatasetSummary {
+  dataset_id: string;
+  dataset_name: string;
+  original_filename?: string;
+  created_at: string;
+  validation_status: string;
+  classes: string[];
+  seed: number;
+  val_ratio_requested: number;
+  prepared_counts: { train: number; val: number; total: number };
+  class_distribution: {
+    total: { NORMAL: number; PNEUMONIA: number };
+    train: { NORMAL: number; PNEUMONIA: number };
+    val: { NORMAL: number; PNEUMONIA: number };
+  };
+  integrity: {
+    total_candidates: number;
+    valid_unique: number;
+    corrupt_removed: number;
+    duplicates_removed: number;
+    test_overlap_excluded: number;
+    train_val_sha256_overlap: number;
+    unsupported_files_count: number;
+  };
+  manifest_sha256?: string;
+  scope_note?: string;
+}
+
+export interface RetrainMetricsSummary {
+  threshold: number;
+  auroc: number | null;
+  auprc: number | null;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1: number;
+  sensitivity: number | null;
+  specificity: number | null;
+  confusion_matrix: {
+    labels: string[];
+    matrix: number[][];
+    tn: number;
+    fp: number;
+    fn: number;
+    tp: number;
+  };
+  support: { total: number; normal: number; pneumonia: number };
+  metric_notes?: string[];
+}
+
+export interface RetrainEpochMetric {
+  epoch: number;
+  stage: string;
+  stage_epoch: number;
+  lr: number;
+  train_loss: number;
+  train_acc_at_0_5: number;
+  val_loss: number;
+  val_acc_at_0_5: number;
+  val_auroc: number | null;
+  duration_sec: number;
+  is_best: boolean;
+}
+
+export interface StartRetrainPayload {
+  dataset_id: string;
+  epochs: number;
+  batch_size: 4 | 8 | 16 | 32;
+  learning_rate: number;
+  seed: number;
+  use_pretrained: boolean;
+  evaluate_on_original_test: boolean;
+  device?: 'auto' | 'mps' | 'cpu';
+}
+
+export type RetrainJobStatus = 'queued' | 'running' | 'evaluating' | 'completed' | 'failed';
+
+export interface RetrainJobResponse {
+  job_id: string;
+  version_id: string;
+  dataset_id: string;
+  dataset_name: string;
+  status: RetrainJobStatus;
+  stage: string;
+  current_epoch: number;
+  total_epochs: number;
+  progress_percent: number;
+  device_requested: string;
+  device_used: string | null;
+  device_fallback_note: string | null;
+  hyperparameters: {
+    epochs: number;
+    head_epochs: number;
+    finetune_epochs: number;
+    batch_size: number;
+    learning_rate: number;
+    head_lr: number;
+    finetune_lr: number;
+    seed: number;
+    use_pretrained: boolean;
+    evaluate_on_original_test: boolean;
+  };
+  dataset_counts: { train?: number; val?: number; total?: number };
+  class_distribution: Record<string, { NORMAL: number; PNEUMONIA: number }>;
+  warnings: string[];
+  epochs: RetrainEpochMetric[];
+  best_epoch: number | null;
+  best_stage: string | null;
+  best_val_metric: number | null;
+  selected_validation_threshold: number | null;
+  validation_metrics: RetrainMetricsSummary | null;
+  test_metrics: RetrainMetricsSummary | null;
+  test_evaluation_source: string | null;
+  test_evaluation_note: string | null;
+  checkpoint: {
+    path: string;
+    sha256: string;
+    size_bytes: number;
+    best_epoch: number;
+    best_stage: string;
+    best_val_auroc: number | null;
+  } | null;
+  validation_passed: boolean;
+  elapsed_sec: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  error_message: string | null;
+}
+
+export interface RetrainJobListResponse {
+  active_job_id: string | null;
+  jobs: RetrainJobResponse[];
+}
+
+export interface CheckpointVersionInfo {
+  version_id: string;
+  is_baseline: boolean;
+  is_active: boolean;
+  is_previous: boolean;
+  checkpoint_size_bytes: number;
+  checkpoint_sha256?: string | null;
+  architecture?: string;
+  best_epoch?: number | null;
+  best_stage?: string | null;
+  best_val_auroc?: number | null;
+  selected_validation_threshold: number;
+  device_used?: string | null;
+  training_duration_sec?: number | null;
+  dataset_name?: string | null;
+  dataset_id?: string | null;
+  created_at?: string | null;
+  validation_passed: boolean;
+  validation_metrics?: RetrainMetricsSummary | null;
+  test_metrics?: RetrainMetricsSummary | null;
+  test_evaluation_source?: string | null;
+}
+
+export interface CheckpointListResponse {
+  active_version_id: string;
+  previous_version_id: string | null;
+  can_rollback: boolean;
+  versions: CheckpointVersionInfo[];
 }

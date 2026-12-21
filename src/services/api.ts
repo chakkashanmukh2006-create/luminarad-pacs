@@ -3,6 +3,7 @@ import type {
   AIMeasurementInput,
   AIPriorStudyInput,
   AssistantRefineResponse,
+  CheckpointListResponse,
   CompareStylesResponse,
   ContinuityItem,
   ContinuityListResponse,
@@ -19,6 +20,10 @@ import type {
   PriorComparisonResult,
   RadiologistProfile,
   RagQueryResponse,
+  RetrainDatasetSummary,
+  RetrainJobListResponse,
+  RetrainJobResponse,
+  StartRetrainPayload,
   WorkflowListResponse,
   WorkflowStateResponse,
 } from '../types/ai';
@@ -568,6 +573,78 @@ export const LuminaRadAPI = {
 
     getDLArtifacts(): Promise<DLArtifactsResponse> {
       return requestAI<DLArtifactsResponse>('/dl/artifacts');
+    },
+
+    async uploadRetrainDataset(
+      file: File,
+      options?: { datasetName?: string; valRatio?: number; seed?: number }
+    ): Promise<RetrainDatasetSummary> {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (options?.datasetName) formData.append('dataset_name', options.datasetName);
+      if (options?.valRatio !== undefined) formData.append('val_ratio', String(options.valRatio));
+      if (options?.seed !== undefined) formData.append('seed', String(options.seed));
+
+      const res = await fetch(`${API_BASE}/ai/dl/datasets/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) {
+        let message = `Dataset upload failed (HTTP ${res.status})`;
+        let errorCode = `HTTP_${res.status}`;
+        try {
+          const body = await res.json();
+          const detail = body?.detail ?? body;
+          if (typeof detail === 'string') message = detail;
+          else if (detail && typeof detail === 'object') {
+            message = detail.message || message;
+            errorCode = detail.error_code || errorCode;
+          }
+        } catch {
+          // keep default message
+        }
+        throw new AIApiError(res.status, message, errorCode);
+      }
+      return (await res.json()) as RetrainDatasetSummary;
+    },
+
+    listRetrainDatasets(): Promise<{ datasets: RetrainDatasetSummary[] }> {
+      return requestAI<{ datasets: RetrainDatasetSummary[] }>('/dl/datasets');
+    },
+
+    startRetraining(payload: StartRetrainPayload): Promise<RetrainJobResponse> {
+      return requestAI<RetrainJobResponse>('/dl/train/start', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    listRetrainJobs(): Promise<RetrainJobListResponse> {
+      return requestAI<RetrainJobListResponse>('/dl/train/jobs');
+    },
+
+    getRetrainJob(jobId: string): Promise<RetrainJobResponse> {
+      return requestAI<RetrainJobResponse>(`/dl/train/${encodeURIComponent(jobId)}`);
+    },
+
+    getRetrainStreamUrl(jobId: string): string {
+      return `${API_BASE}/ai/dl/train/${encodeURIComponent(jobId)}/stream`;
+    },
+
+    listCheckpoints(): Promise<CheckpointListResponse> {
+      return requestAI<CheckpointListResponse>('/dl/checkpoints');
+    },
+
+    activateCheckpoint(versionId: string): Promise<DLModelStatus> {
+      return requestAI<DLModelStatus>(`/dl/checkpoints/${encodeURIComponent(versionId)}/activate`, {
+        method: 'POST',
+      });
+    },
+
+    rollbackCheckpoint(): Promise<DLModelStatus> {
+      return requestAI<DLModelStatus>('/dl/checkpoints/rollback', {
+        method: 'POST',
+      });
     },
 
     async analyzeChestXRay(studyId: string): Promise<{

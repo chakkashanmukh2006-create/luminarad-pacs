@@ -13,10 +13,12 @@ import base64
 import io
 import json
 import logging
+import os
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -28,6 +30,8 @@ from backend.ml.model import load_checkpoint
 from backend.ml.prepare_data import DEFAULT_OUT_DIR
 
 logger = logging.getLogger("luminarad.ml.inference")
+
+BASELINE_VERSION_ID = "baseline-dl2"
 
 GRADCAM_DISCLAIMER = (
     "Qualitative model attention (Grad-CAM) — NOT verified abnormality localization, "
@@ -52,7 +56,14 @@ def _apply_jet_like_colormap(cam_01: np.ndarray) -> np.ndarray:
 
 
 class ChestXRayInferenceService:
-    """Thread-safe lazy loader for the saved DenseNet-121 checkpoint + Grad-CAM."""
+    """Thread-safe lazy loader for versioned DenseNet-121 checkpoints + Grad-CAM.
+
+    - The original Phase DL-2 checkpoint at `<artifacts_dir>/best_model.pt` is
+      always preserved untouched as `baseline-dl2`.
+    - Newly retrained models live under `<artifacts_dir>/versions/<version_id>/`.
+    - `active_checkpoint.json` tracks the currently activated version and the
+      previous version for instant, safe rollback.
+    """
 
     def __init__(
         self,
@@ -61,38 +72,220 @@ class ChestXRayInferenceService:
         device: str = "cpu",
     ) -> None:
         self.artifacts_dir = Path(artifacts_dir)
-        self.checkpoint_path = self.artifacts_dir / "best_model.pt"
-        self.config_path = self.artifacts_dir / "model_config.json"
+        self.versions_dir = self.artifacts_dir / "versions"
+        self.pointer_path = self.artifacts_dir / "active_checkpoint.json"
         self.device = torch.device(device)
         self._lock = threading.Lock()
         self._model: Optional[torch.nn.Module] = None
         self._meta: Optional[Dict[str, Any]] = None
         self._config: Optional[Dict[str, Any]] = None
+        self._loaded_version_id: Optional[str] = None
         self._load_error: Optional[str] = None
         self._transform = build_eval_transform(IMAGE_SIZE)
 
+    @property
+    def checkpoint_path(self) -> Path:
+        """Dynamic path to the currently active checkpoint file."""
+        active_id, _prev_id = self._read_pointer()
+        return self.resolve_version_dir(active_id) / "best_model.pt"
+
+    @property
+    def config_path(self) -> Path:
+        """Dynamic path to the currently active model_config.json."""
+        active_id, _prev_id = self._read_pointer()
+        return self.resolve_version_dir(active_id) / "model_config.json"
+
+    def resolve_version_dir(self, version_id: str) -> Path:
+        if version_id == BASELINE_VERSION_ID:
+            return self.artifacts_dir
+        safe_id = Path(version_id).name
+        if safe_id != version_id or ".." in version_id or not safe_id:
+            raise ValueError(f"Invalid checkpoint version id: '{version_id}'.")
+        return self.versions_dir / safe_id
+
+    def _read_pointer(self) -> Tuple[str, Optional[str]]:
+        if not self.pointer_path.is_file():
+            return BASELINE_VERSION_ID, None
+        try:
+            data = json.loads(self.pointer_path.read_text(encoding="utf-8"))
+            active_id = str(data.get("active_version_id") or BASELINE_VERSION_ID)
+            prev_id = data.get("previous_version_id")
+            # Ensure target checkpoint actually exists; otherwise safely fall back to baseline
+            target_ckpt = self.resolve_version_dir(active_id) / "best_model.pt"
+            if not target_ckpt.is_file():
+                logger.warning(
+                    "Active checkpoint '%s' missing; safely falling back to '%s'.",
+                    active_id,
+                    BASELINE_VERSION_ID,
+                )
+                return BASELINE_VERSION_ID, None
+            return active_id, (str(prev_id) if prev_id else None)
+        except Exception as exc:
+            logger.warning("Could not read active_checkpoint.json (%s); using baseline.", type(exc).__name__)
+            return BASELINE_VERSION_ID, None
+
+    def _write_pointer_atomic(self, active_version_id: str, previous_version_id: Optional[str]) -> Dict[str, Any]:
+        self.artifacts_dir.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "active_version_id": active_version_id,
+            "previous_version_id": previous_version_id,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        tmp_path = self.pointer_path.with_suffix(".json.tmp")
+        tmp_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        os.replace(tmp_path, self.pointer_path)
+        return payload
+
+    def get_active_artifacts_dir(self) -> Path:
+        active_id, _ = self._read_pointer()
+        return self.resolve_version_dir(active_id)
+
+    def _read_json_safe(self, path: Path) -> Dict[str, Any]:
+        if not path.is_file():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except Exception as exc:
+            logger.warning("Could not parse %s (%s).", path.name, type(exc).__name__)
+            return {}
+
     def _read_config(self) -> Dict[str, Any]:
-        if self._config is None and self.config_path.is_file():
-            try:
-                self._config = json.loads(self.config_path.read_text(encoding="utf-8"))
-            except Exception as exc:
-                logger.warning("Could not parse model_config.json (%s).", type(exc).__name__)
-                self._config = {}
+        active_id, _ = self._read_pointer()
+        if self._config is None or self._loaded_version_id != active_id:
+            return self._read_json_safe(self.resolve_version_dir(active_id) / "model_config.json")
         return self._config or {}
+
+    def list_checkpoints(self) -> Dict[str, Any]:
+        """List baseline-dl2 plus all versioned retrained checkpoints."""
+        active_id, prev_id = self._read_pointer()
+        versions: List[Dict[str, Any]] = []
+
+        def _describe(version_id: str, vdir: Path, is_baseline: bool) -> Optional[Dict[str, Any]]:
+            ckpt = vdir / "best_model.pt"
+            if not ckpt.is_file():
+                return None
+            cfg = self._read_json_safe(vdir / "model_config.json")
+            metrics = self._read_json_safe(vdir / "metrics.json")
+            ckpt_info = cfg.get("checkpoint") or {}
+            return {
+                "version_id": version_id,
+                "is_baseline": is_baseline,
+                "is_active": version_id == active_id,
+                "is_previous": version_id == prev_id,
+                "checkpoint_size_bytes": ckpt.stat().st_size,
+                "checkpoint_sha256": ckpt_info.get("sha256"),
+                "architecture": cfg.get("architecture", "densenet121"),
+                "best_epoch": ckpt_info.get("best_epoch"),
+                "best_stage": ckpt_info.get("best_stage"),
+                "best_val_auroc": ckpt_info.get("best_val_auroc"),
+                "selected_validation_threshold": cfg.get("selected_validation_threshold", 0.5),
+                "device_used": cfg.get("device_used"),
+                "training_duration_sec": cfg.get("training_duration_sec"),
+                "dataset_name": (cfg.get("dataset") or {}).get("name") or cfg.get("dataset_name"),
+                "dataset_id": cfg.get("dataset_id"),
+                "created_at": cfg.get("created_at"),
+                "validation_passed": bool(cfg.get("validation_passed", True)),
+                "validation_metrics": metrics.get("validation_metrics"),
+                "test_metrics": metrics.get("test_metrics"),
+                "test_evaluation_source": metrics.get("test_evaluation_source"),
+            }
+
+        base_entry = _describe(BASELINE_VERSION_ID, self.artifacts_dir, is_baseline=True)
+        if base_entry is not None:
+            versions.append(base_entry)
+
+        if self.versions_dir.is_dir():
+            retrained: List[Dict[str, Any]] = []
+            for sub in sorted(self.versions_dir.iterdir(), reverse=True):
+                if not sub.is_dir():
+                    continue
+                entry = _describe(sub.name, sub, is_baseline=False)
+                if entry is not None:
+                    retrained.append(entry)
+            retrained.sort(key=lambda item: str(item.get("created_at") or item["version_id"]), reverse=True)
+            versions.extend(retrained)
+
+        can_rollback = bool(
+            prev_id and prev_id != active_id and (self.resolve_version_dir(prev_id) / "best_model.pt").is_file()
+        )
+        return {
+            "active_version_id": active_id,
+            "previous_version_id": prev_id,
+            "can_rollback": can_rollback,
+            "versions": versions,
+        }
+
+    def activate_checkpoint(self, version_id: str) -> Dict[str, Any]:
+        """Validate target checkpoint loads cleanly, then atomically swap it into live inference."""
+        vdir = self.resolve_version_dir(version_id)
+        ckpt_path = vdir / "best_model.pt"
+        if not ckpt_path.is_file():
+            raise FileNotFoundError(f"Checkpoint version '{version_id}' not found.")
+
+        # Validate checkpoint BEFORE modifying active pointer or in-memory model
+        try:
+            new_model, new_meta = load_checkpoint(ckpt_path, device=self.device)
+        except Exception as exc:
+            raise ValueError(
+                f"Checkpoint '{version_id}' failed integrity load validation ({type(exc).__name__}: {exc}). "
+                f"Active model was NOT changed."
+            ) from exc
+
+        new_cfg = self._read_json_safe(vdir / "model_config.json")
+        with self._lock:
+            current_active, _prev = self._read_pointer()
+            new_prev = current_active if current_active != version_id else _prev
+            self._write_pointer_atomic(version_id, new_prev)
+            self._model = new_model
+            self._meta = new_meta
+            self._config = new_cfg
+            self._loaded_version_id = version_id
+            self._load_error = None
+            logger.info(
+                "Activated DenseNet-121 checkpoint '%s' (previous='%s', epoch=%s).",
+                version_id,
+                new_prev,
+                new_meta.get("epoch"),
+            )
+        return self.status()
+
+    def rollback_checkpoint(self) -> Dict[str, Any]:
+        """Roll back active inference checkpoint to previous version (or baseline-dl2)."""
+        active_id, prev_id = self._read_pointer()
+        target_id = prev_id if prev_id and prev_id != active_id else None
+        if target_id is None:
+            raise ValueError("No previous checkpoint is available to roll back to.")
+        return self.activate_checkpoint(target_id)
 
     def status(self) -> Dict[str, Any]:
         """Return honest live availability status without forcing model load."""
-        ckpt_exists = self.checkpoint_path.is_file()
-        cfg = self._read_config()
+        active_id, prev_id = self._read_pointer()
+        vdir = self.resolve_version_dir(active_id)
+        ckpt_path = vdir / "best_model.pt"
+        ckpt_exists = ckpt_path.is_file()
+        cfg = self._read_json_safe(vdir / "model_config.json") if ckpt_exists else {}
         ckpt_info = cfg.get("checkpoint", {}) if cfg else {}
+        versions_count = 1 if (self.artifacts_dir / "best_model.pt").is_file() else 0
+        if self.versions_dir.is_dir():
+            versions_count += sum(
+                1 for sub in self.versions_dir.iterdir() if sub.is_dir() and (sub / "best_model.pt").is_file()
+            )
+        can_rollback = bool(
+            prev_id and prev_id != active_id and (self.resolve_version_dir(prev_id) / "best_model.pt").is_file()
+        )
         return {
             "inference_source": "trained_densenet121" if ckpt_exists else "model_unavailable",
             "available": ckpt_exists and self._load_error is None,
-            "loaded_in_memory": self._model is not None,
+            "loaded_in_memory": self._model is not None and self._loaded_version_id == active_id,
+            "active_version_id": active_id,
+            "previous_version_id": prev_id,
+            "can_rollback": can_rollback,
+            "versions_count": versions_count,
             "architecture": cfg.get("architecture", "densenet121") if ckpt_exists else None,
             "classes": cfg.get("classes", ["NORMAL", "PNEUMONIA"]) if ckpt_exists else [],
             "checkpoint_present": ckpt_exists,
-            "checkpoint_size_bytes": self.checkpoint_path.stat().st_size if ckpt_exists else 0,
+            "checkpoint_size_bytes": ckpt_path.stat().st_size if ckpt_exists else 0,
             "checkpoint_sha256": ckpt_info.get("sha256"),
             "best_epoch": ckpt_info.get("best_epoch"),
             "selected_validation_threshold": cfg.get("selected_validation_threshold", 0.5),
@@ -103,22 +296,33 @@ class ChestXRayInferenceService:
 
     def _ensure_loaded(self) -> Optional[torch.nn.Module]:
         with self._lock:
-            if self._model is not None:
+            active_id, _ = self._read_pointer()
+            if self._model is not None and self._loaded_version_id == active_id:
                 return self._model
-            if not self.checkpoint_path.is_file():
-                self._load_error = f"Checkpoint not found at '{self.checkpoint_path.name}'."
+            vdir = self.resolve_version_dir(active_id)
+            ckpt_path = vdir / "best_model.pt"
+            if not ckpt_path.is_file():
+                self._load_error = f"Checkpoint not found at '{ckpt_path.name}'."
                 return None
             try:
-                model, meta = load_checkpoint(self.checkpoint_path, device=self.device)
+                model, meta = load_checkpoint(ckpt_path, device=self.device)
                 self._model = model
                 self._meta = meta
+                self._config = self._read_json_safe(vdir / "model_config.json")
+                self._loaded_version_id = active_id
                 self._load_error = None
-                logger.info("Loaded DenseNet-121 checkpoint (epoch=%s, device=%s).", meta.get("epoch"), self.device)
+                logger.info(
+                    "Loaded DenseNet-121 checkpoint '%s' (epoch=%s, device=%s).",
+                    active_id,
+                    meta.get("epoch"),
+                    self.device,
+                )
                 return self._model
             except Exception as exc:
                 self._load_error = f"{type(exc).__name__}: {exc}"
-                logger.warning("Failed to load DenseNet-121 checkpoint (%s).", type(exc).__name__)
+                logger.warning("Failed to load DenseNet-121 checkpoint '%s' (%s).", active_id, type(exc).__name__)
                 self._model = None
+                self._loaded_version_id = None
                 return None
 
     def _generate_gradcam_overlay(
@@ -229,7 +433,8 @@ class ChestXRayInferenceService:
         if not path.is_file():
             raise FileNotFoundError(f"Image file not found: '{path}'")
 
-        cfg = self._read_config()
+        active_id, _ = self._read_pointer()
+        cfg = self._read_json_safe(self.resolve_version_dir(active_id) / "model_config.json")
         threshold = float(cfg.get("selected_validation_threshold", 0.5))
 
         t0 = time.perf_counter()
@@ -252,6 +457,7 @@ class ChestXRayInferenceService:
         return {
             "available": True,
             "inference_source": "trained_densenet121",
+            "active_version_id": active_id,
             "architecture": "densenet121",
             "checkpoint_sha256": (cfg.get("checkpoint") or {}).get("sha256"),
             "classes": ["NORMAL", "PNEUMONIA"],

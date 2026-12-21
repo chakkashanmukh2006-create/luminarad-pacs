@@ -54,6 +54,8 @@ def predict_split(
 
 def select_threshold_youden(y_true: np.ndarray, y_prob: np.ndarray) -> float:
     """Pick probability threshold maximizing Youden's J (`TPR - FPR`) on validation data."""
+    if len(np.unique(y_true)) < 2:
+        return 0.5
     fpr, tpr, thresholds = roc_curve(y_true, y_prob)
     j_scores = tpr - fpr
     # Ignore infinite threshold if present
@@ -70,43 +72,53 @@ def compute_binary_metrics(
     y_prob: np.ndarray,
     threshold: float,
 ) -> Dict[str, Any]:
-    """Compute comprehensive binary metrics + confusion matrix + downsampled ROC points."""
+    """Compute comprehensive binary metrics + confusion matrix + downsampled ROC points.
+
+    Never invents AUROC/AUPRC when only a single class is present; returns `None` instead.
+    """
     y_pred = (y_prob >= threshold).astype(np.int64)
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
-    sensitivity = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
-    specificity = float(tn / (tn + fp)) if (tn + fp) > 0 else 0.0
+    sensitivity = float(tp / (tp + fn)) if (tp + fn) > 0 else None
+    specificity = float(tn / (tn + fp)) if (tn + fp) > 0 else None
+    has_both_classes = len(np.unique(y_true)) > 1
 
-    auroc = float(roc_auc_score(y_true, y_prob)) if len(np.unique(y_true)) > 1 else 0.0
-    auprc = float(average_precision_score(y_true, y_prob)) if len(np.unique(y_true)) > 1 else 0.0
+    auroc: float | None = float(roc_auc_score(y_true, y_prob)) if has_both_classes else None
+    auprc: float | None = float(average_precision_score(y_true, y_prob)) if has_both_classes else None
 
-    fpr, tpr, roc_thresholds = roc_curve(y_true, y_prob) if len(np.unique(y_true)) > 1 else (
-        np.array([0.0, 1.0]),
-        np.array([0.0, 1.0]),
-        np.array([1.0, 0.0]),
-    )
-    # Keep ROC curve JSON compact & plottable (at most ~200 points)
-    step = max(1, len(fpr) // 200)
-    roc_points = [
-        {
-            "fpr": round(float(fpr[i]), 5),
-            "tpr": round(float(tpr[i]), 5),
-            "threshold": round(float(roc_thresholds[i]), 5) if np.isfinite(roc_thresholds[i]) else None,
-        }
-        for i in range(0, len(fpr), step)
-    ]
-    if roc_points[-1]["fpr"] != 1.0 or roc_points[-1]["tpr"] != 1.0:
-        roc_points.append({"fpr": 1.0, "tpr": 1.0, "threshold": None})
+    roc_points: List[Dict[str, Any]] = []
+    if has_both_classes:
+        fpr, tpr, roc_thresholds = roc_curve(y_true, y_prob)
+        # Keep ROC curve JSON compact & plottable (at most ~200 points)
+        step = max(1, len(fpr) // 200)
+        roc_points = [
+            {
+                "fpr": round(float(fpr[i]), 5),
+                "tpr": round(float(tpr[i]), 5),
+                "threshold": round(float(roc_thresholds[i]), 5) if np.isfinite(roc_thresholds[i]) else None,
+            }
+            for i in range(0, len(fpr), step)
+        ]
+        if roc_points[-1]["fpr"] != 1.0 or roc_points[-1]["tpr"] != 1.0:
+            roc_points.append({"fpr": 1.0, "tpr": 1.0, "threshold": None})
+
+    notes: List[str] = []
+    if not has_both_classes:
+        notes.append("AUROC, AUPRC, and ROC curve are not computable because only one class is present.")
+    if sensitivity is None:
+        notes.append("Sensitivity is not computable (zero positive examples).")
+    if specificity is None:
+        notes.append("Specificity is not computable (zero negative examples).")
 
     return {
         "threshold": float(threshold),
-        "auroc": round(auroc, 6),
-        "auprc": round(auprc, 6),
+        "auroc": round(auroc, 6) if auroc is not None else None,
+        "auprc": round(auprc, 6) if auprc is not None else None,
         "accuracy": round(float(accuracy_score(y_true, y_pred)), 6),
         "precision": round(float(precision_score(y_true, y_pred, zero_division=0)), 6),
         "recall": round(float(recall_score(y_true, y_pred, zero_division=0)), 6),
         "f1": round(float(f1_score(y_true, y_pred, zero_division=0)), 6),
-        "sensitivity": round(sensitivity, 6),
-        "specificity": round(specificity, 6),
+        "sensitivity": round(sensitivity, 6) if sensitivity is not None else None,
+        "specificity": round(specificity, 6) if specificity is not None else None,
         "confusion_matrix": {
             "labels": ["NORMAL", "PNEUMONIA"],
             "matrix": [[int(tn), int(fp)], [int(fn), int(tp)]],
@@ -120,6 +132,7 @@ def compute_binary_metrics(
             "normal": int(np.sum(y_true == 0)),
             "pneumonia": int(np.sum(y_true == 1)),
         },
+        "metric_notes": notes,
         "roc_curve": roc_points,
     }
 

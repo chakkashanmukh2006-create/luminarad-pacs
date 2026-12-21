@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { BarChart3, Cpu } from 'lucide-react';
+import { BarChart3, Cpu, PlayCircle } from 'lucide-react';
 import { TrainingConsoleTab } from '../AnalysisTabs/TrainingConsoleTab';
-import { AIEvaluationBenchmark } from '../AIStudio';
+import { AIEvaluationBenchmark, LiveRetrainingPanel } from '../AIStudio';
 
 interface TrainingStudioSectionProps {
   onSelectStudyById: (studyId: string) => void;
 }
 
 export const TrainingStudioSection: React.FC<TrainingStudioSectionProps> = ({ onSelectStudyById }) => {
-  const [subTab, setSubTab] = useState<'kaggle' | 'evaluation'>('kaggle');
+  const [subTab, setSubTab] = useState<'kaggle' | 'retrain' | 'evaluation'>('kaggle');
 
   return (
     <div className="training-studio-section-container">
@@ -23,6 +23,14 @@ export const TrainingStudioSection: React.FC<TrainingStudioSectionProps> = ({ on
         </button>
         <button
           type="button"
+          className={`training-subtab-btn ${subTab === 'retrain' ? 'active' : ''}`}
+          onClick={() => setSubTab('retrain')}
+        >
+          <PlayCircle size={14} />
+          <span>Live Model Retraining</span>
+        </button>
+        <button
+          type="button"
           className={`training-subtab-btn ${subTab === 'evaluation' ? 'active' : ''}`}
           onClick={() => setSubTab('evaluation')}
         >
@@ -34,6 +42,8 @@ export const TrainingStudioSection: React.FC<TrainingStudioSectionProps> = ({ on
       <div className="training-studio-wrapper glass-panel">
         {subTab === 'kaggle' ? (
           <TrainingConsoleTab onSelectStudyById={onSelectStudyById} />
+        ) : subTab === 'retrain' ? (
+          <LiveRetrainingPanel />
         ) : (
           <AIEvaluationBenchmark />
         )}
@@ -53,10 +63,12 @@ export const TrainingStudioSection: React.FC<TrainingStudioSectionProps> = ({ on
 
         .training-subtabs {
           display: inline-flex;
+          flex-wrap: wrap;
           gap: 6px;
           padding: 5px;
           border-radius: var(--radius-md);
           align-self: flex-start;
+          max-width: 100%;
         }
 
         .training-subtab-btn {

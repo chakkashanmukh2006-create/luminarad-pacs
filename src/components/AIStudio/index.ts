@@ -10,3 +10,4 @@ export { ContinuityQueue } from './ContinuityQueue';
 export { AIEvaluationBenchmark } from './AIEvaluationBenchmark';
 export { RadiologistProfilesPanel } from './RadiologistProfilesPanel';
 export { CompareStylesPanel } from './CompareStylesPanel';
+export { LiveRetrainingPanel } from './LiveRetrainingPanel';
