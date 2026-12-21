@@ -10,8 +10,8 @@ import { PrognosisStudioSection } from './components/Sections/PrognosisStudioSec
 import { TrainingStudioSection } from './components/Sections/TrainingStudioSection';
 import { ReportSection } from './components/Sections/ReportSection';
 import { LuminaRadAPI, type BackendHealth } from './services/api';
-import confetti from 'canvas-confetti';
-import { Clock, Activity, ArrowRight } from 'lucide-react';
+import type { DLPredictionResult } from './types/ai';
+import { Clock, Activity, ArrowRight, FileText } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [studies, setStudies] = useState<ClinicalStudy[]>(CLINICAL_STUDIES);
@@ -20,6 +20,12 @@ export const App: React.FC = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(true);
   const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
+  const [lastDlInference, setLastDlInference] = useState<{
+    studyId: string;
+    inferenceSource: string;
+    inferenceTimeMs: number;
+    dlPrediction?: DLPredictionResult;
+  } | null>(null);
 
   const refreshHealth = useCallback(async () => {
     try {
@@ -102,14 +108,16 @@ export const App: React.FC = () => {
 
         setSelectedStudy(updatedStudy);
         setStudies((prev) => prev.map((s) => (s.id === updatedStudy.id ? updatedStudy : s)));
-
-        if (updatedStudy.anomalyDetected) {
-          confetti({
-            particleCount: 45,
-            spread: 50,
-            origin: { y: 0.3, x: 0.4 },
-          });
-        }
+        const rawRes = result as unknown as {
+          inferenceSource?: string;
+          dlPrediction?: DLPredictionResult;
+        };
+        setLastDlInference({
+          studyId: updatedStudy.id,
+          inferenceSource: rawRes.inferenceSource || 'heuristic_fallback',
+          inferenceTimeMs: result.inferenceTimeMs || 0,
+          dlPrediction: rawRes.dlPrediction,
+        });
       }
     } catch {
       setIsAnalyzing(false);
@@ -123,11 +131,6 @@ export const App: React.FC = () => {
       setSelectedStudy(updated);
       setStudies((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
       setHasAnalyzed(true);
-      confetti({
-        particleCount: 30,
-        spread: 40,
-        origin: { y: 0.35, x: 0.5 },
-      });
     } catch (err) {
       console.warn('Failed to update anatomy:', err);
     }
@@ -142,11 +145,6 @@ export const App: React.FC = () => {
         setSelectedStudy(serverStudy);
         setHasAnalyzed(true);
         setActiveSection('workstation');
-        confetti({
-          particleCount: 30,
-          spread: 40,
-          origin: { y: 0.4, x: 0.5 },
-        });
         return;
       }
     } catch (err) {
@@ -950,7 +948,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
-      {/* Top Global Navigation with Clean Sections */}
+      {/* Collapsible Deep Navy Clinical Sidebar */}
       <Navbar
         activeSection={activeSection}
         setActiveSection={setActiveSection}
@@ -961,8 +959,8 @@ export const App: React.FC = () => {
       />
 
       {/* Main Section Content Area */}
-      <div className="section-body-viewport">
-        {/* 1. PATIENT CASES & ONBOARDING HUB */}
+      <main className="section-body-viewport">
+        {/* 1. CLINICAL DASHBOARD & PATIENT CASES */}
         {activeSection === 'patients' && (
           <PatientHubSection
             studies={studies}
@@ -976,14 +974,16 @@ export const App: React.FC = () => {
               handleSelectStudy(study);
               setActiveSection('prognosis');
             }}
+            onOpenReports={() => setActiveSection('report')}
+            onOpenTraining={() => setActiveSection('training')}
             onUploadCustomImage={handleUploadCustomImage}
+            backendHealth={backendHealth}
           />
         )}
 
-        {/* 2. FOCUSED DIAGNOSTIC PACS WORKSTATION */}
+        {/* 2. THREE-PANEL DIAGNOSTIC PACS WORKSTATION */}
         {activeSection === 'workstation' && (
           <div className="workstation-view-container">
-            {/* Quick Study Switcher Strip */}
             <StudySelector
               studies={studies}
               selectedStudy={selectedStudy}
@@ -993,33 +993,129 @@ export const App: React.FC = () => {
               isAnalyzing={isAnalyzing}
             />
 
-            {/* Split Screen: DICOM Canvas (Left) & Focused Findings (Right) */}
-            <div className="workstation-split-grid">
-              <div className="workstation-canvas-pane">
+            <div className="workstation-three-panel">
+              {/* Panel 1 (Left): Patient / Study List */}
+              <aside className="workstation-list-pane" aria-label="Study Queue">
+                <div className="ws-list-header">
+                  <span>Study Queue ({studies.length})</span>
+                </div>
+                <div className="ws-list-scroll">
+                  {studies.map((st) => {
+                    const active = st.id === selectedStudy.id;
+                    const sevClass =
+                      st.severity === 'critical'
+                        ? 'badge-critical'
+                        : st.severity === 'high'
+                        ? 'badge-high'
+                        : 'badge-normal';
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        className={`ws-study-row ${active ? 'active' : ''}`}
+                        onClick={() => handleSelectStudy(st)}
+                      >
+                        <img
+                          className="ws-study-thumb"
+                          src={st.thumbnailUrl || st.imageUrl}
+                          alt={st.bodyPart}
+                          loading="lazy"
+                        />
+                        <div className="ws-study-info">
+                          <div className="ws-study-name">{st.metadata.patientName}</div>
+                          <div className="ws-study-sub font-mono">
+                            {st.modality} · {st.bodyPart}
+                          </div>
+                          <span className={`badge ${sevClass}`} style={{ fontSize: '0.62rem', padding: '1px 5px', marginTop: 2 }}>
+                            {st.severity}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </aside>
+
+              {/* Panel 2 (Center): Large Dark X-Ray Imaging Viewer */}
+              <section className="workstation-canvas-pane" aria-label="Imaging Viewer">
                 <DicomViewport
                   study={selectedStudy}
                   isAnalyzing={isAnalyzing}
                   hasAnalyzed={hasAnalyzed}
                   onUpdateAnatomy={handleUpdateAnatomy}
                 />
-              </div>
+              </section>
 
-              <div className="workstation-findings-pane">
+              {/* Panel 3 (Right): Findings, Real Model Output & Quick Reporting */}
+              <aside className="workstation-findings-pane" aria-label="Findings and AI Analysis">
                 <div className="findings-pane-header">
                   <div className="header-title-row">
-                    <Activity size={16} className="text-cyan" />
-                    <span>DL Pathology Findings</span>
+                    <Activity size={15} className="text-cyan" />
+                    <span>Findings &amp; AI Analysis</span>
                   </div>
-                  <button
-                    className="btn-prognosis-jump"
-                    onClick={() => setActiveSection('prognosis')}
-                    title="Jump to 5-Year Organ Health Studio"
-                  >
-                    <Clock size={13} />
-                    <span>5-Yr Prognosis</span>
-                    <ArrowRight size={13} />
-                  </button>
+                  <div className="ws-header-actions">
+                    <button
+                      type="button"
+                      className="btn-ws-jump"
+                      onClick={() => setActiveSection('report')}
+                      title="Open AI Studio & Reporting"
+                    >
+                      <FileText size={12} />
+                      <span>Report</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ws-jump"
+                      onClick={() => setActiveSection('prognosis')}
+                      title="Open 5-Year Prognosis"
+                    >
+                      <Clock size={12} />
+                      <span>Prognosis</span>
+                      <ArrowRight size={11} />
+                    </button>
+                  </div>
                 </div>
+
+                {lastDlInference && lastDlInference.studyId === selectedStudy.id && (
+                  <div className="ws-dl-card">
+                    <div className="ws-dl-top">
+                      <span className="badge badge-cyan">
+                        {lastDlInference.inferenceSource}
+                      </span>
+                      <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        {lastDlInference.inferenceTimeMs.toFixed(1)} ms
+                      </span>
+                    </div>
+                    {lastDlInference.dlPrediction?.probabilities ? (
+                      <div className="ws-dl-body">
+                        <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--navy)' }}>
+                          Predicted: {lastDlInference.dlPrediction.predicted_label}
+                        </div>
+                        <div className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                          NORMAL: {(lastDlInference.dlPrediction.probabilities.NORMAL * 100).toFixed(2)}% •
+                          PNEUMONIA: {(lastDlInference.dlPrediction.probabilities.PNEUMONIA * 100).toFixed(2)}%
+                        </div>
+                        {lastDlInference.dlPrediction.gradcam?.available &&
+                          lastDlInference.dlPrediction.gradcam.blended_data_url && (
+                            <div className="ws-gradcam-row">
+                              <img
+                                src={lastDlInference.dlPrediction.gradcam.blended_data_url}
+                                alt="Qualitative Grad-CAM attention overlay"
+                                className="ws-gradcam-img"
+                              />
+                              <span style={{ fontSize: '0.69rem', color: 'var(--status-warn)', lineHeight: 1.35 }}>
+                                Qualitative model attention (Grad-CAM) — NOT verified localization.
+                              </span>
+                            </div>
+                          )}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+                        {lastDlInference.dlPrediction?.reason || 'No trained DL weights for this modality/anatomy.'}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="findings-scroll-content">
                   <FindingsTab
@@ -1029,7 +1125,7 @@ export const App: React.FC = () => {
                     onRunAnalysis={handleRunAnalysis}
                   />
                 </div>
-              </div>
+              </aside>
             </div>
           </div>
         )}
@@ -1047,7 +1143,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* 4. KAGGLE AI TRAINING STUDIO */}
+        {/* 4. TRAINING STUDIO */}
         {activeSection === 'training' && (
           <TrainingStudioSection
             onSelectStudyById={(id) => {
@@ -1057,7 +1153,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* 5. CLINICAL REPORT & DICOM TAGS */}
+        {/* 5. REPORTS & AI STUDIO */}
         {activeSection === 'report' && (
           <ReportSection
             studies={studies}
@@ -1069,92 +1165,226 @@ export const App: React.FC = () => {
             }}
           />
         )}
-      </div>
+      </main>
 
       <style>{`
         .app-shell {
           display: flex;
-          flex-direction: column;
+          flex-direction: row;
           height: 100vh;
           width: 100vw;
           overflow: hidden;
-          background: var(--bg-darkest);
+          background: var(--surface-canvas);
         }
 
         .section-body-viewport {
           flex: 1;
+          min-width: 0;
+          height: 100vh;
           overflow-y: auto;
           overflow-x: hidden;
           display: flex;
           flex-direction: column;
+          background: var(--surface-canvas);
         }
 
         .workstation-view-container {
           display: flex;
           flex-direction: column;
           height: 100%;
+          min-height: 0;
           overflow: hidden;
         }
 
-        .workstation-split-grid {
+        .workstation-three-panel {
           display: grid;
-          grid-template-columns: minmax(400px, 54%) minmax(440px, 46%);
+          grid-template-columns: 236px minmax(360px, 1fr) 368px;
           flex: 1;
+          min-height: 0;
           overflow: hidden;
+        }
+
+        .workstation-list-pane {
+          background: #FFFFFF;
+          border-right: 1px solid var(--border-color);
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+          overflow: hidden;
+        }
+
+        .ws-list-header {
+          padding: 10px 12px;
+          font-size: 0.74rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.4px;
+          color: var(--navy);
+          border-bottom: 1px solid var(--border-color);
+          background: var(--surface-subtle);
+        }
+
+        .ws-list-scroll {
+          flex: 1;
+          overflow-y: auto;
+          padding: 6px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .ws-study-row {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          padding: 7px 8px;
+          border-radius: 7px;
+          border: 1px solid transparent;
+          background: transparent;
+          text-align: left;
+          cursor: pointer;
+          width: 100%;
+          transition: background-color 0.12s ease, border-color 0.12s ease;
+        }
+
+        .ws-study-row:hover {
+          background: var(--surface-subtle);
+        }
+
+        .ws-study-row.active {
+          background: var(--blue-pale);
+          border-color: var(--blue-pale-strong);
+        }
+
+        .ws-study-thumb {
+          width: 42px;
+          height: 42px;
+          border-radius: 6px;
+          object-fit: cover;
+          background: var(--surface-viewer);
+          flex-shrink: 0;
+        }
+
+        .ws-study-info {
+          min-width: 0;
+          flex: 1;
+        }
+
+        .ws-study-name {
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--navy);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .ws-study-sub {
+          font-size: 0.68rem;
+          color: var(--text-muted);
         }
 
         .workstation-canvas-pane {
           height: 100%;
+          min-width: 0;
           overflow: hidden;
-          border-right: 1px solid var(--border-subtle);
+          border-right: 1px solid var(--border-color);
           display: flex;
           flex-direction: column;
+          background: var(--surface-viewer);
         }
 
         .workstation-findings-pane {
           height: 100%;
+          min-width: 0;
           overflow: hidden;
           display: flex;
           flex-direction: column;
-          background: rgba(10, 16, 32, 0.95);
+          background: #FFFFFF;
         }
 
         .findings-pane-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 10px 16px;
-          border-bottom: 1px solid var(--border-subtle);
-          background: rgba(7, 12, 24, 0.95);
+          gap: 8px;
+          padding: 10px 14px;
+          border-bottom: 1px solid var(--border-color);
+          background: var(--surface-subtle);
+          flex-shrink: 0;
         }
 
         .header-title-row {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 7px;
           font-size: 0.84rem;
           font-weight: 700;
-          color: #ffffff;
+          color: var(--navy);
         }
 
-        .btn-prognosis-jump {
+        .ws-header-actions {
           display: flex;
+          gap: 5px;
+        }
+
+        .btn-ws-jump {
+          display: inline-flex;
           align-items: center;
-          gap: 6px;
-          padding: 5px 10px;
-          background: rgba(6, 182, 212, 0.12);
-          border: 1px solid rgba(6, 182, 212, 0.3);
-          border-radius: var(--radius-sm);
-          color: var(--cyan-bright);
-          font-size: 0.74rem;
+          gap: 4px;
+          padding: 4px 8px;
+          background: var(--blue-pale);
+          border: 1px solid var(--blue-pale-strong);
+          border-radius: 6px;
+          color: var(--blue-primary);
+          font-size: 0.72rem;
           font-weight: 600;
           cursor: pointer;
-          transition: all 0.15s ease;
         }
 
-        .btn-prognosis-jump:hover {
-          background: var(--cyan-primary);
-          color: #000000;
+        .btn-ws-jump:hover {
+          background: var(--blue-primary);
+          color: #FFFFFF;
+        }
+
+        .ws-dl-card {
+          margin: 10px 12px 0;
+          padding: 10px 12px;
+          border-radius: 8px;
+          border: 1px solid var(--blue-pale-strong);
+          background: var(--blue-pale);
+          flex-shrink: 0;
+        }
+
+        .ws-dl-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+        }
+
+        .ws-dl-body {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          margin-top: 6px;
+        }
+
+        .ws-gradcam-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 4px;
+        }
+
+        .ws-gradcam-img {
+          width: 72px;
+          height: 72px;
+          object-fit: contain;
+          border-radius: 6px;
+          border: 1px solid var(--border-strong);
+          background: #000000;
+          flex-shrink: 0;
         }
 
         .findings-scroll-content {
@@ -1163,14 +1393,35 @@ export const App: React.FC = () => {
           overflow-x: hidden;
         }
 
-        @media (max-width: 960px) {
-          .workstation-split-grid {
+        @media (max-width: 1200px) {
+          .workstation-three-panel {
+            grid-template-columns: minmax(320px, 1fr) 340px;
+          }
+          .workstation-list-pane {
+            display: none;
+          }
+        }
+
+        @media (max-width: 900px) {
+          .app-shell {
+            flex-direction: column;
+            height: auto;
+            min-height: 100vh;
+            overflow-y: auto;
+          }
+          .section-body-viewport {
+            height: auto;
+            overflow: visible;
+          }
+          .workstation-three-panel {
             display: flex;
             flex-direction: column;
             height: auto;
           }
           .workstation-canvas-pane {
-            height: 520px;
+            height: 460px;
+            border-right: none;
+            border-bottom: 1px solid var(--border-color);
           }
           .workstation-findings-pane {
             height: auto;

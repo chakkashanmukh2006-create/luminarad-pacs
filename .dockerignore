@@ -1,0 +1,50 @@
+# ==============================================================================
+# LuminaRad PACS — Docker Build Context Exclusions (Security & Build Speed)
+# ==============================================================================
+
+# Secrets & environment files (NEVER bake into Docker images)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local virtualenvs, caches & dependencies
+.venv/
+venv/
+env/
+ENV/
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.oxlintrc.json
+
+# Build outputs (rebuilt cleanly inside container)
+dist/
+dist-ssr/
+
+# Local mutable runtime state (persisted via Docker named volumes instead)
+chroma_db/
+backend/chroma_db/
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+*.sqlite
+*.sqlite3
+.hf_cache/
+models_cache/
+
+# Version control, editors & logs
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+logs/
+*.log
+npm-debug.log*
+PROJECT_MASTER_SHEET.md
+README.md

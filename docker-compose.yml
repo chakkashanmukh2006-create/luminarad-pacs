@@ -1,0 +1,96 @@
+# ==============================================================================
+# LuminaRad PACS — Local Docker Compose Stack (₹0 Local / No GCP / ARM64 Native)
+# ==============================================================================
+# Usage:
+#   docker compose up --build -d
+#   docker compose ps
+#   docker compose logs -f backend
+#   docker compose down          (preserves volumes)
+#   docker compose down -v       (wipes persistent volumes — destructive!)
+# ==============================================================================
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: luminarad-backend
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8008"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      LOG_FORMAT: "${LOG_FORMAT:-text}"
+      LLM_MODE: "${LLM_MODE:-auto}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
+      VECTOR_STORE: "chroma"
+      CHROMA_PERSIST_DIR: "/app/chroma_db"
+      EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-huggingface}"
+      HF_EMBEDDING_MODEL: "${HF_EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}"
+      HF_HOME: "/app/hf_cache"
+      SENTENCE_TRANSFORMERS_HOME: "/app/hf_cache"
+      ENABLE_HF_NER: "${ENABLE_HF_NER:-false}"
+      ENABLE_HF_VISION: "${ENABLE_HF_VISION:-false}"
+      SQLITE_DB_PATH: "/app/data/luminarad.db"
+      CLINICIAN_AUTH_TOKENS: "${CLINICIAN_AUTH_TOKENS:-}"
+    volumes:
+      # Mutable SQLite DB + LangGraph checkpoints (does NOT shadow seed JSONs in /app/backend/data)
+      - luminarad_sqlite_data:/app/data
+      # Persistent ChromaDB vector store across container restarts
+      - luminarad_chroma_db:/app/chroma_db
+      # Persistent Hugging Face model cache (prevents re-downloading BAAI/bge-small-en-v1.5)
+      - luminarad_hf_cache:/app/hf_cache
+      # Shared uploaded scan directory served by both backend & frontend Nginx
+      - luminarad_uploads:/app/public/samples/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8008/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    networks:
+      - luminarad-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: luminarad-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      # Read-only access to uploaded scans written by FastAPI backend
+      - luminarad_uploads:/usr/share/nginx/html/samples/uploads:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - luminarad-net
+
+volumes:
+  luminarad_sqlite_data:
+    name: luminarad_sqlite_data
+  luminarad_chroma_db:
+    name: luminarad_chroma_db
+  luminarad_hf_cache:
+    name: luminarad_hf_cache
+  luminarad_uploads:
+    name: luminarad_uploads
+
+networks:
+  luminarad-net:
+    driver: bridge

@@ -7,6 +7,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Node / Frontend build
 node_modules
 dist
 dist-ssr
@@ -23,13 +24,42 @@ dist-ssr
 *.sln
 *.sw?
 
-# Python
+# Python & virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.env
-.venv
-env/
+.venv/
 venv/
+env/
 ENV/
+.pytest_cache/
+
+# Environment variables & secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local AI / Vector DB / SQLite persistence
+chroma_db/
+backend/chroma_db/
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+*.sqlite
+*.sqlite3
+
+# Hugging Face local cache (if pointed inside project)
+.hf_cache/
+models_cache/
+
+# Raw DL datasets & trained model artifacts (keep outside Git)
+data_raw/
+backend/ml/artifacts/
+*.pt
+*.pth
+*.ckpt
+*.safetensors

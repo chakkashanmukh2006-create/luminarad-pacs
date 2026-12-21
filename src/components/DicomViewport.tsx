@@ -839,10 +839,10 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
           align-items: center;
           gap: 6px;
           padding: 6px 10px;
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.16);
           border-radius: var(--radius-sm);
-          color: var(--text-secondary);
+          color: #E2E8F0;
           font-size: 0.78rem;
           font-weight: 600;
           cursor: pointer;
@@ -855,14 +855,14 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
         }
 
         .tool-btn:hover {
-          background: rgba(255, 255, 255, 0.08);
-          color: #ffffff;
+          background: rgba(255, 255, 255, 0.16);
+          color: #FFFFFF;
         }
 
         .tool-btn.active {
-          background: rgba(6, 182, 212, 0.2);
-          border-color: var(--cyan-primary);
-          color: var(--cyan-bright);
+          background: rgba(37, 99, 235, 0.35);
+          border-color: #60A5FA;
+          color: #FFFFFF;
         }
 
         .caliper-count {
@@ -883,16 +883,16 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
         .preset-label {
           font-family: var(--font-mono);
           font-size: 0.7rem;
-          color: var(--text-muted);
+          color: #CBD5E1;
           margin-right: 2px;
         }
 
         .preset-pill {
           padding: 4px 8px;
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.16);
           border-radius: 4px;
-          color: var(--text-secondary);
+          color: #E2E8F0;
           font-size: 0.72rem;
           font-weight: 600;
           cursor: pointer;
@@ -900,13 +900,14 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
         }
 
         .preset-pill:hover {
-          color: #ffffff;
+          color: #FFFFFF;
+          background: rgba(255, 255, 255, 0.16);
         }
 
         .preset-pill.active {
-          background: rgba(16, 185, 129, 0.18);
-          border-color: var(--emerald-success);
-          color: var(--emerald-success);
+          background: rgba(16, 185, 129, 0.28);
+          border-color: #34D399;
+          color: #A7F3D0;
         }
 
         .ai-overlay-controls {
@@ -914,6 +915,17 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
           align-items: center;
           gap: 10px;
           margin-left: auto;
+          flex-wrap: wrap;
+          min-width: 0;
+          max-width: 100%;
+        }
+
+        @media (max-width: 640px) {
+          .ai-overlay-controls {
+            margin-left: 0;
+            width: 100%;
+            justify-content: flex-start;
+          }
         }
 
         .checkbox-label {
@@ -921,7 +933,7 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
           align-items: center;
           gap: 5px;
           font-size: 0.75rem;
-          color: var(--text-secondary);
+          color: #E2E8F0;
           cursor: pointer;
         }
 
@@ -938,7 +950,7 @@ export const DicomViewport: React.FC<DicomViewportProps> = ({
         .slider-label {
           font-size: 0.7rem;
           font-family: var(--font-mono);
-          color: var(--text-muted);
+          color: #CBD5E1;
         }
 
         .dicom-viewport-canvas-wrapper {

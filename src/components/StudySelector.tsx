@@ -162,7 +162,7 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
           align-items: center;
           justify-content: space-between;
           padding: 8px 24px;
-          background: rgba(10, 16, 32, 0.95);
+          background: #FFFFFF;
           border-bottom: 1px solid var(--border-subtle);
           gap: 16px;
         }
@@ -195,25 +195,25 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
           align-items: center;
           gap: 10px;
           padding: 5px 12px 5px 6px;
-          background: rgba(20, 31, 56, 0.4);
-          border: 1px solid var(--border-subtle);
+          background: #F8FAFC;
+          border: 1px solid var(--border-strong);
           border-radius: var(--radius-md);
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: all 0.15s ease;
           text-align: left;
-          color: var(--text-primary);
+          color: var(--navy);
           white-space: nowrap;
         }
 
         .study-card-chip:hover {
-          background: rgba(30, 47, 85, 0.6);
-          border-color: rgba(6, 182, 212, 0.3);
+          background: var(--blue-pale);
+          border-color: var(--blue-secondary);
         }
 
         .study-card-chip.selected {
-          background: rgba(6, 182, 212, 0.12);
-          border-color: var(--cyan-primary);
-          box-shadow: 0 0 14px rgba(6, 182, 212, 0.2);
+          background: var(--blue-pale);
+          border-color: var(--blue-primary);
+          box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
         }
 
         .chip-thumbnail-wrap {
@@ -334,7 +334,7 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
         .btn-upload-dicom:hover {
           background: rgba(255, 255, 255, 0.08);
           border-color: var(--cyan-bright);
-          color: #ffffff;
+          color: var(--navy);
         }
 
         .analyze-action-wrap {
@@ -348,7 +348,7 @@ export const StudySelector: React.FC<StudySelectorProps> = ({
           gap: 8px;
           padding: 8px 18px;
           background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
-          color: #ffffff;
+          color: var(--navy);
           font-family: var(--font-sans);
           font-size: 0.88rem;
           font-weight: 700;

@@ -1,5 +1,83 @@
 import type { ClinicalStudy, PrognosisData } from '../types';
+import type {
+  AIMeasurementInput,
+  AIPriorStudyInput,
+  AssistantRefineResponse,
+  CompareStylesResponse,
+  ContinuityItem,
+  ContinuityListResponse,
+  ContinuityPriority,
+  ContinuityStatus,
+  DLArtifactsResponse,
+  DLModelStatus,
+  DLPredictionResult,
+  EvaluationBenchmarkResponse,
+  GuardrailAuditResult,
+  ImpressionGenerateRequest,
+  ImpressionGenerateResponse,
+  LLMMode,
+  PriorComparisonResult,
+  RadiologistProfile,
+  RagQueryResponse,
+  WorkflowListResponse,
+  WorkflowStateResponse,
+} from '../types/ai';
 import { CLINICAL_STUDIES } from '../data/studies';
+
+export class AIApiError extends Error {
+  status: number;
+  errorCode: string;
+  blockedCodes?: string[];
+
+  constructor(status: number, message: string, errorCode = 'API_ERROR', blockedCodes?: string[]) {
+    super(message);
+    this.name = 'AIApiError';
+    this.status = status;
+    this.errorCode = errorCode;
+    this.blockedCodes = blockedCodes;
+  }
+}
+
+async function requestAI<T>(
+  path: string,
+  options: RequestInit = {},
+  authToken?: string
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Accept': 'application/json',
+    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...((options.headers as Record<string, string>) || {}),
+  };
+  if (authToken && authToken.trim()) {
+    headers['Authorization'] = `Bearer ${authToken.trim()}`;
+  }
+
+  const res = await fetch(`${API_BASE}/ai${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (HTTP ${res.status})`;
+    let errorCode = `HTTP_${res.status}`;
+    let blockedCodes: string[] | undefined;
+    try {
+      const errBody = await res.json();
+      const detail = errBody?.detail ?? errBody;
+      if (typeof detail === 'string') {
+        message = detail;
+      } else if (detail && typeof detail === 'object') {
+        message = detail.message || message;
+        errorCode = detail.error_code || errorCode;
+        blockedCodes = detail.blocked_codes;
+      }
+    } catch {
+      // Keep default message
+    }
+    throw new AIApiError(res.status, message, errorCode, blockedCodes);
+  }
+  return (await res.json()) as T;
+}
 
 export interface BackendHealth {
   status: 'online' | 'offline' | 'error';
@@ -11,6 +89,7 @@ export interface BackendHealth {
   accelerationDevice: string;
   activeModels: string[];
   registeredStudiesCount: number;
+  dlModelStatus?: DLModelStatus;
   latencyMs?: number;
   timestamp: string;
 }
@@ -255,5 +334,259 @@ export const LuminaRadAPI = {
     }
 
     return await res.json();
-  }
+  },
+
+  // -------------------------------------------------------------------------
+  // Phase 7: Modular AI Studio Endpoints (`/api/ai/*`)
+  // -------------------------------------------------------------------------
+  ai: {
+    generateImpression(payload: ImpressionGenerateRequest): Promise<ImpressionGenerateResponse> {
+      return requestAI<ImpressionGenerateResponse>('/impression/generate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    startWorkflow(payload: ImpressionGenerateRequest & { study_id: string; patient_id: string }): Promise<WorkflowStateResponse> {
+      return requestAI<WorkflowStateResponse>('/workflow/start', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getWorkflow(threadId: string): Promise<WorkflowStateResponse> {
+      return requestAI<WorkflowStateResponse>(`/workflow/${encodeURIComponent(threadId)}`);
+    },
+
+    listWorkflows(params?: {
+      approval_status?: string;
+      study_id?: string;
+      limit?: number;
+      offset?: number;
+    }): Promise<WorkflowListResponse> {
+      const sp = new URLSearchParams();
+      if (params?.approval_status) sp.set('approval_status', params.approval_status);
+      if (params?.study_id) sp.set('study_id', params.study_id);
+      if (params?.limit !== undefined) sp.set('limit', String(params.limit));
+      if (params?.offset !== undefined) sp.set('offset', String(params.offset));
+      const qs = sp.toString();
+      return requestAI<WorkflowListResponse>(`/workflows${qs ? `?${qs}` : ''}`);
+    },
+
+    reviewEditWorkflow(threadId: string, editedImpression: string, authToken: string): Promise<WorkflowStateResponse> {
+      return requestAI<WorkflowStateResponse>(
+        `/workflow/${encodeURIComponent(threadId)}/review`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ edited_impression: editedImpression }),
+        },
+        authToken
+      );
+    },
+
+    approveWorkflow(
+      threadId: string,
+      payload: { edited_impression?: string; override_reason?: string },
+      authToken: string
+    ): Promise<WorkflowStateResponse> {
+      return requestAI<WorkflowStateResponse>(
+        `/workflow/${encodeURIComponent(threadId)}/approve`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        },
+        authToken
+      );
+    },
+
+    rejectWorkflow(threadId: string, reason: string, authToken: string): Promise<WorkflowStateResponse> {
+      return requestAI<WorkflowStateResponse>(
+        `/workflow/${encodeURIComponent(threadId)}/reject`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        },
+        authToken
+      );
+    },
+
+    refineDraft(payload: {
+      study_body_part: string;
+      study_modality: string;
+      findings_text: string;
+      current_draft: string;
+      instruction: string;
+      measurements?: AIMeasurementInput[];
+      llm_mode?: LLMMode;
+    }): Promise<AssistantRefineResponse> {
+      return requestAI<AssistantRefineResponse>('/assistant/refine', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    queryRag(payload: {
+      question: string;
+      study_body_part: string;
+      study_modality: string;
+      top_k?: number;
+      include_safety_standards?: boolean;
+      llm_mode?: LLMMode;
+    }): Promise<RagQueryResponse> {
+      return requestAI<RagQueryResponse>('/rag/query', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    compareStudies(payload: {
+      current_body_part: string;
+      current_date?: string;
+      current_findings: string[];
+      current_measurements?: AIMeasurementInput[];
+      prior_study?: AIPriorStudyInput | null;
+    }): Promise<PriorComparisonResult> {
+      return requestAI<PriorComparisonResult>('/compare', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    auditReport(payload: {
+      study_body_part: string;
+      study_modality: string;
+      input_findings_text: string;
+      impression_text: string;
+      measurements?: AIMeasurementInput[];
+      prior_summary_lines?: string[];
+      guideline_texts?: string[];
+    }): Promise<GuardrailAuditResult> {
+      return requestAI<GuardrailAuditResult>('/audit', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    listContinuity(params?: { status?: ContinuityStatus; limit?: number; offset?: number }): Promise<ContinuityListResponse> {
+      const sp = new URLSearchParams();
+      if (params?.status) sp.set('status', params.status);
+      if (params?.limit !== undefined) sp.set('limit', String(params.limit));
+      if (params?.offset !== undefined) sp.set('offset', String(params.offset));
+      const qs = sp.toString();
+      return requestAI<ContinuityListResponse>(`/continuity${qs ? `?${qs}` : ''}`);
+    },
+
+    createContinuity(payload: {
+      study_id: string;
+      patient_id: string;
+      finding_summary: string;
+      recommendation_text: string;
+      guideline_id?: string;
+      due_date?: string;
+      priority?: ContinuityPriority;
+    }): Promise<ContinuityItem> {
+      return requestAI<ContinuityItem>('/continuity', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    updateContinuityStatus(itemId: string, status: ContinuityStatus, authToken: string): Promise<ContinuityItem> {
+      return requestAI<ContinuityItem>(
+        `/continuity/${encodeURIComponent(itemId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        },
+        authToken
+      );
+    },
+
+    getEvaluation(): Promise<EvaluationBenchmarkResponse> {
+      return requestAI<EvaluationBenchmarkResponse>('/evaluation');
+    },
+
+    // Phase DL-3: Radiologist Profile Management, Style Comparison & Real DL Artifacts
+    listProfiles(includeInactive = false): Promise<RadiologistProfile[]> {
+      return requestAI<RadiologistProfile[]>(
+        `/profiles${includeInactive ? '?include_inactive=true' : ''}`
+      );
+    },
+
+    createProfile(payload: {
+      display_name: string;
+      description?: string;
+      reporting_style: 'concise' | 'detailed' | 'action_first';
+      preferred_terminology?: string;
+      findings_format?: string;
+      impression_format?: string;
+      recommendation_wording?: string;
+      custom_instructions?: string;
+    }): Promise<RadiologistProfile> {
+      return requestAI<RadiologistProfile>('/profiles', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    updateProfile(
+      profileId: string,
+      payload: Partial<Omit<RadiologistProfile, 'id' | 'version' | 'created_at' | 'updated_at' | 'is_demo_identity'>>
+    ): Promise<RadiologistProfile> {
+      return requestAI<RadiologistProfile>(`/profiles/${encodeURIComponent(profileId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    deactivateProfile(profileId: string): Promise<RadiologistProfile> {
+      return requestAI<RadiologistProfile>(`/profiles/${encodeURIComponent(profileId)}/deactivate`, {
+        method: 'POST',
+      });
+    },
+
+    compareStyles(payload: {
+      study_id?: string;
+      study_body_part: string;
+      study_modality: string;
+      current_study_date?: string;
+      findings: string[];
+      measurements?: AIMeasurementInput[];
+      profile_ids: string[];
+      llm_mode?: LLMMode;
+      use_rag?: boolean;
+    }): Promise<CompareStylesResponse> {
+      return requestAI<CompareStylesResponse>('/impression/compare-styles', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getDLStatus(): Promise<DLModelStatus> {
+      return requestAI<DLModelStatus>('/dl/status');
+    },
+
+    getDLArtifacts(): Promise<DLArtifactsResponse> {
+      return requestAI<DLArtifactsResponse>('/dl/artifacts');
+    },
+
+    async analyzeChestXRay(studyId: string): Promise<{
+      inferenceSource: string;
+      modelUsed: string;
+      inferenceTimeMs: number;
+      primaryAnomaly: string;
+      dlPrediction?: DLPredictionResult;
+      disclaimer?: string;
+    }> {
+      const res = await fetch(`${API_BASE}/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studyId }),
+      });
+      if (!res.ok) {
+        throw new Error(`Analyze request failed with HTTP ${res.status}`);
+      }
+      return await res.json();
+    },
+  },
 };

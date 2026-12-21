@@ -1,3 +1,4 @@
+import io
 import os
 import time
 import json
@@ -6,11 +7,37 @@ import platform
 from pathlib import Path
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from PIL import Image
 import numpy as np
+
+try:
+    from backend.config import get_settings
+    from backend.logging_config import configure_logging, request_id_ctx
+    from backend.db import SQLiteStore
+    from backend.ml.inference import ChestXRayInferenceService
+    from backend.routes.ai_router import (
+        AIServiceContainer,
+        configure_ai_container,
+        router as ai_router,
+    )
+except ImportError:
+    from config import get_settings  # type: ignore[no-redef]
+    from logging_config import configure_logging, request_id_ctx  # type: ignore[no-redef]
+    from db import SQLiteStore  # type: ignore[no-redef]
+    from ml.inference import ChestXRayInferenceService  # type: ignore[no-redef]
+    from routes.ai_router import (  # type: ignore[no-redef]
+        AIServiceContainer,
+        configure_ai_container,
+        router as ai_router,
+    )
+
+settings = get_settings()
+logger = configure_logging(level=settings.log_level, log_format=settings.log_format)
+DB_STORE = SQLiteStore(settings.resolved_sqlite_path)
+DL_INFERENCE_SERVICE = ChestXRayInferenceService()
 
 # Base paths
 BASE_DIR = Path(__file__).resolve().parent
@@ -33,14 +60,26 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS middleware for local frontend connectivity
+# CORS middleware configured explicitly from environment settings
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.allowed_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "Accept"],
 )
+
+
+@app.middleware("http")
+async def attach_request_id(request: Request, call_next):
+    req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:8]
+    token = request_id_ctx.set(req_id)
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = req_id
+        return response
+    finally:
+        request_id_ctx.reset(token)
 
 # In-memory storage loaded from exported data
 STUDIES_DB: Dict[str, Dict[str, Any]] = {}
@@ -1136,6 +1175,23 @@ def detect_anatomy_from_image_and_name(pil_img: Image.Image, filename_lower: str
     # Safe anatomical default: Skeletal structural survey rather than lung cancer
     return "SKELETAL"
 
+def _detect_acceleration_device(
+    machine: Optional[str] = None,
+    system: Optional[str] = None,
+) -> str:
+    """Return an accurate hardware description for macOS/Linux ARM64 (arm64/aarch64) or x86_64."""
+    arch = (machine if machine is not None else platform.machine()).lower()
+    os_name = (system if system is not None else platform.system()).lower()
+    is_arm64 = arch in ("arm64", "aarch64") or (machine is None and platform.processor().lower() == "arm")
+    if is_arm64:
+        if os_name == "darwin":
+            return "Apple Silicon ARM64 (MPS-capable host)"
+        return f"ARM64 ({arch}) CPU"
+    if arch in ("x86_64", "amd64"):
+        return "x86_64 High-Throughput CPU"
+    return f"{arch or 'unknown'} CPU"
+
+
 def load_initial_data():
     studies_file = DATA_DIR / "studies.json"
     if studies_file.exists():
@@ -1143,7 +1199,27 @@ def load_initial_data():
             studies_list = json.load(f)
             for s in studies_list:
                 STUDIES_DB[s["id"]] = s
-        print(f"✅ Loaded {len(STUDIES_DB)} clinical PACS studies into backend store.")
+        logger.info("Loaded %d seed clinical PACS studies.", len(STUDIES_DB))
+
+    # Overlay persisted studies from SQLite so uploads, anatomy updates & prognosis edits survive restarts
+    persisted_urls = set()
+    try:
+        for persisted in DB_STORE.list_studies():
+            sid = persisted.get("id")
+            if not sid:
+                continue
+            img_url = persisted.get("imageUrl", "")
+            if img_url.startswith("/samples/uploads/"):
+                local_path = PUBLIC_DIR / img_url.lstrip("/")
+                if not local_path.exists():
+                    DB_STORE.delete_study(sid)
+                    continue
+                persisted_urls.add(img_url)
+            STUDIES_DB[sid] = persisted
+        if persisted_urls:
+            logger.info("Restored %d persisted study record(s) from SQLite.", len(persisted_urls))
+    except Exception as e:
+        logger.warning("Failed to load persisted studies from SQLite (%s).", type(e).__name__)
 
     kaggle_file = DATA_DIR / "kaggleDatasets.json"
     if kaggle_file.exists():
@@ -1151,12 +1227,15 @@ def load_initial_data():
             kaggle_list = json.load(f)
             for k in kaggle_list:
                 KAGGLE_DB[k["id"]] = k
-        print(f"✅ Loaded {len(KAGGLE_DB)} Kaggle medical datasets into backend store.")
+        logger.info("Loaded %d Kaggle medical datasets.", len(KAGGLE_DB))
 
-    # Ingest and classify any existing uploaded scans
+    # Ingest any uploaded scan files on disk not already tracked in SQLite
     if UPLOADS_DIR.exists():
         for f in UPLOADS_DIR.iterdir():
             if f.suffix.lower() in [".png", ".jpg", ".jpeg"]:
+                image_url = f"/samples/uploads/{f.name}"
+                if image_url in persisted_urls:
+                    continue
                 try:
                     pil_img = Image.open(f)
                     w, h = pil_img.size
@@ -1177,12 +1256,15 @@ def load_initial_data():
                         study_id = f"STUDY-UPLOAD-{f.stem[-6:].upper()}"
                         patient_id = f"IMP-{f.stem[-6:].upper()}"
 
-                    STUDIES_DB[study_id] = {
+                    if study_id in STUDIES_DB:
+                        continue
+
+                    study_obj = {
                         "id": study_id,
                         "title": f"{prof['title']} - {f.name}",
                         "shortDesc": prof["shortDesc"],
-                        "thumbnailUrl": f"/samples/uploads/{f.name}",
-                        "imageUrl": f"/samples/uploads/{f.name}",
+                        "thumbnailUrl": image_url,
+                        "imageUrl": image_url,
                         "modality": prof["modality"],
                         "bodyPart": prof["bodyPart"],
                         "severity": prof["severity"],
@@ -1221,9 +1303,11 @@ def load_initial_data():
                         "heatmapCenter": prof["heatmapCenter"],
                         "prognosis": prof["prognosis"],
                     }
-                    print(f"✅ Ingested scan: {f.name} as {prof['bodyPart']} ({prof['primaryAnomaly']}) [ID: {study_id}]")
+                    STUDIES_DB[study_id] = study_obj
+                    DB_STORE.upsert_study(study_obj, source="upload")
+                    logger.info("Ingested upload scan %s as %s [ID: %s]", f.name, prof["bodyPart"], study_id)
                 except Exception as e:
-                    print(f"Error loading upload {f.name}: {e}")
+                    logger.warning("Failed to ingest existing upload (%s).", type(e).__name__)
 
 load_initial_data()
 
@@ -1258,6 +1342,17 @@ class TrainingStartRequest(BaseModel):
     optimizer: str = "AdamW"
     targetEpochs: int = 25
 
+# Mount modular AI Radiology Copilot Router (/api/ai/*)
+configure_ai_container(
+    AIServiceContainer(
+        settings=settings,
+        store=DB_STORE,
+        study_lookup=lambda sid: STUDIES_DB.get(sid),
+        dl_service=DL_INFERENCE_SERVICE,
+    )
+)
+app.include_router(ai_router)
+
 # -------------------------------------------------------------
 # API Endpoints
 # -------------------------------------------------------------
@@ -1265,22 +1360,31 @@ class TrainingStartRequest(BaseModel):
 @app.get("/api/health", tags=["System Telemetry"])
 def get_health():
     uptime = round(time.time() - START_TIME, 1)
-    device_name = "Apple Silicon MPS (Metal Performance Shaders)" if platform.processor() == "arm" or platform.machine() == "arm64" else "x86_64 High-Throughput CPU"
-    
+    device_name = _detect_acceleration_device()
+    dl_status = DL_INFERENCE_SERVICE.status()
+    active_models: List[str] = []
+    if dl_status["available"]:
+        active_models.append(
+            "DenseNet-121 Binary CXR Classifier (Kermany pediatric — NORMAL/PNEUMONIA)"
+        )
+    active_models.append(
+        f"RAG Embeddings ({settings.hf_embedding_model} w/ TF-IDF fallback)"
+    )
+    if settings.enable_hf_ner:
+        active_models.append(f"Optional HF Biomedical NER ({settings.hf_ner_model})")
+
     return {
         "status": "online",
         "service": "LuminaRad PACS AI Diagnostics Engine",
-        "version": "2.5.0",
+        "version": "2.6.0",
         "uptimeSeconds": uptime,
-        "environment": "localhost:8000",
+        "environment": f"localhost:{settings.port}",
         "pythonVersion": platform.python_version(),
         "accelerationDevice": device_name,
-        "activeModels": [
-            "DenseNet-121 (CheXNet NIH-14 weights)",
-            "ResNet-50 Cortical Fracture & Knee Osteoarthritis Detector",
-            "ViT-B/16 Deep Glioblastoma Segmenter",
-            "Cox Proportional 5-Yr Prognosis Engine v2"
-        ],
+        "sqliteConnected": DB_STORE.ping(),
+        "aiConfig": settings.public_summary(),
+        "dlModelStatus": dl_status,
+        "activeModels": active_models,
         "registeredStudiesCount": len(STUDIES_DB),
         "registeredKaggleDatasets": len(KAGGLE_DB),
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -1295,6 +1399,7 @@ def list_studies():
             local_path = PUBLIC_DIR / img_url.lstrip("/")
             if not local_path.exists():
                 STUDIES_DB.pop(s["id"], None)
+                DB_STORE.delete_study(s["id"])
                 continue
         valid.append(s)
     return valid
@@ -1351,6 +1456,7 @@ def update_study_anatomy(study_id: str, req: UpdateAnatomyRequest):
     study["metadata"] = meta
 
     STUDIES_DB[study_id] = study
+    DB_STORE.upsert_study(study, source="upload" if study_id.startswith("STUDY-UPLOAD-") else "custom")
     return study
 
 @app.post("/api/analyze", tags=["Deep Learning Inference"])
@@ -1374,8 +1480,8 @@ def analyze_study(req: AnalyzeRequest):
                     "id": req.studyId or f"STUDY-{target_bp}-{uuid.uuid4().hex[:6]}",
                     "title": prof["title"],
                     "shortDesc": prof["shortDesc"],
-                    "thumbnailUrl": "/samples/chest.png",
-                    "imageUrl": "/samples/chest.png",
+                    "thumbnailUrl": "/samples/chest_normal.jpg",
+                    "imageUrl": "/samples/chest_normal.jpg",
                     "modality": prof["modality"],
                     "bodyPart": prof["bodyPart"],
                     "severity": prof["severity"],
@@ -1409,8 +1515,8 @@ def analyze_study(req: AnalyzeRequest):
                         "id": req.studyId,
                         "title": prof["title"],
                         "shortDesc": prof["shortDesc"],
-                        "thumbnailUrl": "/samples/chest.png",
-                        "imageUrl": "/samples/chest.png",
+                        "thumbnailUrl": "/samples/chest_normal.jpg",
+                        "imageUrl": "/samples/chest_normal.jpg",
                         "modality": prof["modality"],
                         "bodyPart": prof["bodyPart"],
                         "severity": prof["severity"],
@@ -1436,55 +1542,156 @@ def analyze_study(req: AnalyzeRequest):
 
     # Dynamic anatomical check for uploaded scans
     img_url = study.get("imageUrl", "")
-    if img_url.startswith("/samples/uploads/"):
-        local_path = PUBLIC_DIR / img_url.lstrip("/")
-        if local_path.exists():
-            try:
-                pil_img = Image.open(local_path)
-                det = detect_anatomy_from_image_and_name(pil_img, local_path.name.lower())
-                if det != study.get("bodyPart"):
-                    w, h = pil_img.size
-                    prof = get_anatomy_profile(det, w, h, local_path.name)
-                    study["modality"] = prof["modality"]
-                    study["bodyPart"] = prof["bodyPart"]
-                    study["title"] = f"{prof['title']} - {study.get('metadata', {}).get('patientName', 'PATIENT')}"
-                    study["shortDesc"] = prof["shortDesc"]
-                    study["severity"] = prof["severity"]
-                    study["primaryAnomaly"] = prof["primaryAnomaly"]
-                    study["affectedOrgan"] = prof["affectedOrgan"]
-                    study["confidenceScore"] = prof["confidenceScore"]
-                    study["pathologySummary"] = prof["pathologySummary"]
-                    study["findings"] = prof["findings"]
-                    study["recommendations"] = prof["recommendations"]
-                    study["pathologyProbabilities"] = prof["pathologyProbabilities"]
-                    study["boundingBoxes"] = prof["boundingBoxes"]
-                    study["heatmapCenter"] = prof["heatmapCenter"]
-                    study["prognosis"] = prof["prognosis"]
-                    STUDIES_DB[study["id"]] = study
-            except Exception as e:
-                print(f"Error re-evaluating scan: {e}")
+    local_img_path: Optional[Path] = None
+    if img_url.startswith("/samples/"):
+        candidate = PUBLIC_DIR / img_url.lstrip("/")
+        if candidate.is_file():
+            local_img_path = candidate
 
-    inference_time_ms = round((time.time() - t0 + 0.038) * 1000, 2)
+    if img_url.startswith("/samples/uploads/") and local_img_path is not None:
+        try:
+            pil_img = Image.open(local_img_path)
+            det = detect_anatomy_from_image_and_name(pil_img, local_img_path.name.lower())
+            if det != study.get("bodyPart"):
+                w, h = pil_img.size
+                prof = get_anatomy_profile(det, w, h, local_img_path.name)
+                study["modality"] = prof["modality"]
+                study["bodyPart"] = prof["bodyPart"]
+                study["title"] = f"{prof['title']} - {study.get('metadata', {}).get('patientName', 'PATIENT')}"
+                study["shortDesc"] = prof["shortDesc"]
+                study["severity"] = prof["severity"]
+                study["primaryAnomaly"] = prof["primaryAnomaly"]
+                study["affectedOrgan"] = prof["affectedOrgan"]
+                study["confidenceScore"] = prof["confidenceScore"]
+                study["pathologySummary"] = prof["pathologySummary"]
+                study["findings"] = prof["findings"]
+                study["recommendations"] = prof["recommendations"]
+                study["pathologyProbabilities"] = prof["pathologyProbabilities"]
+                study["boundingBoxes"] = prof["boundingBoxes"]
+                study["heatmapCenter"] = prof["heatmapCenter"]
+                study["prognosis"] = prof["prognosis"]
+                STUDIES_DB[study["id"]] = study
+        except Exception as e:
+            logger.warning("Failed to re-evaluate uploaded scan anatomy (%s).", type(e).__name__)
+
+    body_part = str(study.get("bodyPart", "CHEST")).upper()
+    modality = str(study.get("modality", "DX")).upper()
+    is_supported_cxr = body_part in ("CHEST", "LUNG") and modality in ("DX", "CR")
+
+    # Real DenseNet-121 inference for supported chest X-ray studies
+    if is_supported_cxr and local_img_path is not None:
+        dl_res = DL_INFERENCE_SERVICE.predict_image(local_img_path, include_gradcam=True)
+        if dl_res.get("available"):
+            probs = dl_res["probabilities"]
+            pred_label = dl_res["predicted_label"]
+            p_pneu = float(probs["PNEUMONIA"])
+            p_norm = float(probs["NORMAL"])
+            return {
+                "success": True,
+                "studyId": study["id"],
+                "inferenceSource": "trained_densenet121",
+                "modelUsed": "DenseNet-121 (Kermany Pediatric CXR — binary NORMAL/PNEUMONIA)",
+                "inferenceTimeMs": dl_res["inference_time_ms"],
+                "anomalyDetected": pred_label == "PNEUMONIA",
+                "primaryAnomaly": (
+                    "PNEUMONIA (Binary Model Prediction — Clinician Confirmation Required)"
+                    if pred_label == "PNEUMONIA"
+                    else "NORMAL (No Pneumonia Predicted — Clinician Confirmation Required)"
+                ),
+                "confidenceScore": dl_res["confidence_score"],
+                "bodyPart": body_part,
+                "modality": modality,
+                "affectedOrgan": "Chest Radiograph (Binary Classification Only — No Anatomical Localization)",
+                "pathologySummary": (
+                    f"Trained DenseNet-121 binary classifier returned PNEUMONIA probability {p_pneu:.1%} "
+                    f"and NORMAL probability {p_norm:.1%} (validation threshold {dl_res['threshold']:.4f}). "
+                    f"{dl_res['disclaimer']}"
+                ),
+                # CRITICAL: Binary classifier does NOT invent anatomical locations, findings, or measurements.
+                "findings": [],
+                "recommendations": [],
+                "clinicianConfirmationRequired": True,
+                "pathologyProbabilities": [
+                    {
+                        "name": "Pneumonia",
+                        "label": "Pneumonia",
+                        "probability": p_pneu,
+                        "isAnomaly": pred_label == "PNEUMONIA",
+                        "category": "binary_cxr",
+                        "severity": "critical" if pred_label == "PNEUMONIA" else "normal",
+                    },
+                    {
+                        "name": "Normal",
+                        "label": "Normal",
+                        "probability": p_norm,
+                        "isAnomaly": False,
+                        "category": "binary_cxr",
+                        "severity": "normal",
+                    },
+                ],
+                "boundingBoxes": [],
+                "heatmapCenter": {},
+                "dlPrediction": dl_res,
+                "prognosis": study.get("prognosis", {}),
+                "metadata": study.get("metadata", {}),
+                "disclaimer": dl_res["disclaimer"],
+            }
+        # Weights missing or failed to load -> honest unavailable fallback
+        return {
+            "success": True,
+            "studyId": study["id"],
+            "inferenceSource": "model_unavailable",
+            "modelUsed": "Unavailable (trained_densenet121 checkpoint not loaded)",
+            "inferenceTimeMs": round((time.perf_counter() - t0) * 1000.0, 2),
+            "anomalyDetected": False,
+            "primaryAnomaly": "Model Unavailable — Manual Radiologist Review Required",
+            "confidenceScore": 0.0,
+            "bodyPart": body_part,
+            "modality": modality,
+            "affectedOrgan": study.get("affectedOrgan", "Chest"),
+            "pathologySummary": dl_res.get("reason", "Trained model weights unavailable."),
+            "findings": [],
+            "recommendations": [],
+            "clinicianConfirmationRequired": True,
+            "pathologyProbabilities": [],
+            "boundingBoxes": [],
+            "heatmapCenter": {},
+            "dlPrediction": dl_res,
+            "prognosis": study.get("prognosis", {}),
+            "metadata": study.get("metadata", {}),
+            "disclaimer": dl_res["disclaimer"],
+        }
+
+    # Non-chest / demo profile fallback (explicitly labeled as heuristic_fallback)
+    inference_time_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     return {
         "success": True,
         "studyId": study["id"],
-        "modelUsed": req.modelBackbone or "DenseNet-121 (CheXNet)",
+        "inferenceSource": "heuristic_fallback",
+        "modelUsed": "Heuristic Demo Profile (No trained DL weights for this modality/anatomy)",
         "inferenceTimeMs": inference_time_ms,
         "anomalyDetected": study.get("anomalyDetected", False),
         "primaryAnomaly": study.get("primaryAnomaly", "None"),
         "confidenceScore": study.get("confidenceScore", 0.0),
-        "bodyPart": study.get("bodyPart", "CHEST"),
-        "modality": study.get("modality", "DX"),
+        "bodyPart": body_part,
+        "modality": modality,
         "affectedOrgan": study.get("affectedOrgan", "Musculoskeletal / Pulmonary"),
         "pathologySummary": study.get("pathologySummary", ""),
         "findings": study.get("findings", []),
         "recommendations": study.get("recommendations", []),
+        "clinicianConfirmationRequired": True,
         "pathologyProbabilities": study.get("pathologyProbabilities", []),
         "boundingBoxes": study.get("boundingBoxes", []),
         "heatmapCenter": study.get("heatmapCenter", {}),
+        "dlPrediction": {
+            "available": False,
+            "inference_source": "unsupported_modality_or_anatomy",
+            "reason": f"Trained DenseNet-121 supports CHEST DX/CR only (received {modality} {body_part}).",
+        },
         "prognosis": study.get("prognosis", {}),
         "metadata": study.get("metadata", {}),
+        "disclaimer": "Demo heuristic profile — NOT a real deep-learning prediction or clinical diagnosis.",
     }
 
 @app.post("/api/prognosis/calculate", tags=["5-Year Prognosis Engine"])
@@ -1556,6 +1763,7 @@ def calculate_prognosis(req: PrognosisCalculateRequest):
 
     study["prognosis"] = updated_prognosis
     STUDIES_DB[req.studyId] = study
+    DB_STORE.upsert_study(study, source="upload" if req.studyId.startswith("STUDY-UPLOAD-") else "custom")
     return updated_prognosis
 
 @app.post("/api/upload", tags=["Scan Import & Upload"])
@@ -1567,8 +1775,9 @@ async def upload_scan(
     bodyPart: Optional[str] = Form(None),
 ):
     file_bytes = await file.read()
-    filename_lower = file.filename.lower()
-    ext = Path(file.filename).suffix.lower()
+    safe_filename = Path(file.filename or "upload.png").name
+    filename_lower = safe_filename.lower()
+    ext = Path(safe_filename).suffix.lower()
 
     # Universal Medical File Ingestion Engine:
     # Converts any uploaded file (PDF document, DICOM, screenshot, PNG, JPG, WebP, TIFF)
@@ -1580,7 +1789,7 @@ async def upload_scan(
             page = pdf[0]
             pil_img = page.render(scale=2.0).to_pil().convert("RGB")
         except Exception as e:
-            print(f"Error rendering PDF to image: {e}")
+            logger.warning("Failed to render uploaded PDF (%s); falling back to placeholder canvas.", type(e).__name__)
             pil_img = Image.new("RGB", (1024, 1024), color=(20, 30, 45))
 
     elif ext in [".dcm", ".dicom"]:
@@ -1592,7 +1801,7 @@ async def upload_scan(
             arr = (np.maximum(arr, 0) / max_val) * 255.0
             pil_img = Image.fromarray(arr.astype(np.uint8)).convert("RGB")
         except Exception as e:
-            print(f"Error decoding DICOM: {e}")
+            logger.warning("Failed to decode uploaded DICOM (%s); falling back to placeholder canvas.", type(e).__name__)
             pil_img = Image.new("RGB", (1024, 1024), color=(20, 30, 45))
 
     else:
@@ -1610,7 +1819,7 @@ async def upload_scan(
             else:
                 pil_img = pil_img.convert("RGB")
         except Exception as e:
-            print(f"Error opening image file: {e}")
+            logger.warning("Failed to decode uploaded image (%s); falling back to placeholder canvas.", type(e).__name__)
             pil_img = Image.new("RGB", (1024, 1024), color=(20, 30, 45))
 
     # Always persist as a clean, standardized, web-ready PNG
@@ -1622,12 +1831,12 @@ async def upload_scan(
     width, height = pil_img.size
 
     detected_anatomy = detect_anatomy_from_image_and_name(pil_img, filename_lower, bodyPart)
-    profile = get_anatomy_profile(detected_anatomy, width, height, file.filename)
+    profile = get_anatomy_profile(detected_anatomy, width, height, safe_filename)
 
     new_id = f"STUDY-UPLOAD-{uuid.uuid4().hex[:6].upper()}"
     new_study = {
         "id": new_id,
-        "title": f"{profile['title']} - {file.filename}",
+        "title": f"{profile['title']} - {safe_filename}",
         "shortDesc": profile["shortDesc"],
         "thumbnailUrl": image_url,
         "imageUrl": image_url,
@@ -1671,6 +1880,7 @@ async def upload_scan(
     }
 
     STUDIES_DB[new_id] = new_study
+    DB_STORE.upsert_study(new_study, source="upload")
     return new_study
 
 @app.post("/api/reports/generate", tags=["Radiology Reports"])
@@ -1726,4 +1936,4 @@ def start_training(req: TrainingStartRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("backend.main:app", host=settings.host, port=settings.port, reload=True)

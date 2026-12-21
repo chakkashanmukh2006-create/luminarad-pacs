@@ -80,140 +80,148 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
     );
   };
 
-  // Draw 5-Year Trajectory Chart on Canvas
+  // Draw 5-Year Trajectory Chart on Canvas (re-draws responsively on container resize)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !hasAnalyzed) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const parent = canvas.parentElement;
+    if (!parent) return;
 
-    const dpr = window.devicePixelRatio || 1;
-    const width = canvas.parentElement?.clientWidth || 400;
-    const height = 200;
+    const drawChart = () => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(240, Math.floor(parent.clientWidth || 400));
+      const height = 210;
 
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, width, height);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
 
-    const padLeft = 40;
-    const padRight = 30;
-    const padTop = 25;
-    const padBottom = 35;
-    const chartW = width - padLeft - padRight;
-    const chartH = height - padTop - padBottom;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
 
-    // Draw horizontal grid lines
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.lineWidth = 1;
-    ctx.font = '10px JetBrains Mono';
-    ctx.fillStyle = '#64748b';
-    ctx.textAlign = 'right';
+      const padLeft = 44;
+      const padRight = 32;
+      const padTop = 28;
+      const padBottom = 36;
+      const chartW = Math.max(120, width - padLeft - padRight);
+      const chartH = height - padTop - padBottom;
 
-    [100, 75, 50, 25, 0].forEach((val) => {
-      const y = padTop + chartH - (val / 100) * chartH;
-      ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(padLeft + chartW, y);
-      ctx.stroke();
-      ctx.fillText(`${val}%`, padLeft - 6, y + 3);
-    });
-
-    const points = prognosis?.trajectory && prognosis.trajectory.length > 1
-      ? prognosis.trajectory
-      : [
-          { year: 0, label: 'Initial', baselineHealth: 50, withIntervention: 50, riskLevel: 'moderate' as const },
-          { year: 5, label: 'Year 5', baselineHealth: 35, withIntervention: 85, riskLevel: 'low' as const },
-        ];
-    const stepX = chartW / Math.max(points.length - 1, 1);
-
-    // 1. Draw Baseline Decline Area & Line (Red/Orange)
-    ctx.beginPath();
-    points.forEach((p, idx) => {
-      const x = padLeft + idx * stepX;
-      const y = padTop + chartH - (p.baselineHealth / 100) * chartH;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    // stroke baseline line
-    ctx.strokeStyle = '#f43f5e';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([4, 3]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 2. Draw Interventional Trajectory Area & Line (Cyan/Emerald)
-    const activePoints = points.map((p) => {
-      // Scale based on active interventions
-      const dynamicVal = Math.min(Math.round(p.baselineHealth + (p.withIntervention - p.baselineHealth) * (activeBenefit / 50 || 0.3)), 98);
-      return { ...p, currentCalculated: dynamicVal };
-    });
-
-    // Gradient fill under interventional curve
-    const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
-    areaGrad.addColorStop(0, 'rgba(6, 182, 212, 0.28)');
-    areaGrad.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
-
-    ctx.beginPath();
-    activePoints.forEach((p, idx) => {
-      const x = padLeft + idx * stepX;
-      const y = padTop + chartH - (p.currentCalculated / 100) * chartH;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.lineTo(padLeft + chartW, padTop + chartH);
-    ctx.lineTo(padLeft, padTop + chartH);
-    ctx.closePath();
-    ctx.fillStyle = areaGrad;
-    ctx.fill();
-
-    // Line for interventional
-    ctx.beginPath();
-    activePoints.forEach((p, idx) => {
-      const x = padLeft + idx * stepX;
-      const y = padTop + chartH - (p.currentCalculated / 100) * chartH;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.strokeStyle = '#06b6d4';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Draw Points & Labels
-    ctx.textAlign = 'center';
-    points.forEach((p, idx) => {
-      const x = padLeft + idx * stepX;
-      const yActive = padTop + chartH - (activePoints[idx].currentCalculated / 100) * chartH;
-      const yBase = padTop + chartH - (p.baselineHealth / 100) * chartH;
-
-      // X-Axis Labels
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '10px Outfit';
-      ctx.fillText(`Yr ${p.year}`, x, padTop + chartH + 18);
-
-      // Baseline dot
-      ctx.fillStyle = '#f43f5e';
-      ctx.beginPath();
-      ctx.arc(x, yBase, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Active dot
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(x, yActive, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#050811';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Value label on top
-      ctx.fillStyle = '#ffffff';
+      // Draw horizontal grid lines
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.1)';
+      ctx.lineWidth = 1;
       ctx.font = '10px JetBrains Mono';
-      ctx.fillText(`${activePoints[idx].currentCalculated}%`, x, yActive - 8);
-    });
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'right';
+
+      [100, 75, 50, 25, 0].forEach((val) => {
+        const y = padTop + chartH - (val / 100) * chartH;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + chartW, y);
+        ctx.stroke();
+        ctx.fillText(`${val}%`, padLeft - 8, y + 3);
+      });
+
+      const points = prognosis?.trajectory && prognosis.trajectory.length > 1
+        ? prognosis.trajectory
+        : [
+            { year: 0, label: 'Initial', baselineHealth: 50, withIntervention: 50, riskLevel: 'moderate' as const },
+            { year: 5, label: 'Year 5', baselineHealth: 35, withIntervention: 85, riskLevel: 'low' as const },
+          ];
+      const stepX = chartW / Math.max(points.length - 1, 1);
+
+      // 1. Draw Baseline Decline Area & Line (Red/Orange)
+      ctx.beginPath();
+      points.forEach((p, idx) => {
+        const x = padLeft + idx * stepX;
+        const y = padTop + chartH - (p.baselineHealth / 100) * chartH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 2. Draw Interventional Trajectory Area & Line (Cyan/Emerald)
+      const activePoints = points.map((p) => {
+        const dynamicVal = Math.min(Math.round(p.baselineHealth + (p.withIntervention - p.baselineHealth) * (activeBenefit / 50 || 0.3)), 98);
+        return { ...p, currentCalculated: dynamicVal };
+      });
+
+      const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+      areaGrad.addColorStop(0, 'rgba(6, 182, 212, 0.28)');
+      areaGrad.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
+
+      ctx.beginPath();
+      activePoints.forEach((p, idx) => {
+        const x = padLeft + idx * stepX;
+        const y = padTop + chartH - (p.currentCalculated / 100) * chartH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(padLeft + chartW, padTop + chartH);
+      ctx.lineTo(padLeft, padTop + chartH);
+      ctx.closePath();
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+
+      ctx.beginPath();
+      activePoints.forEach((p, idx) => {
+        const x = padLeft + idx * stepX;
+        const y = padTop + chartH - (p.currentCalculated / 100) * chartH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#2563EB';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Draw Points & Labels (offset first point slightly right so it never overlaps 100% Y-axis label)
+      points.forEach((p, idx) => {
+        const x = padLeft + idx * stepX;
+        const yActive = padTop + chartH - (activePoints[idx].currentCalculated / 100) * chartH;
+        const yBase = padTop + chartH - (p.baselineHealth / 100) * chartH;
+
+        ctx.textAlign = idx === points.length - 1 ? 'right' : idx === 0 ? 'left' : 'center';
+        ctx.fillStyle = '#475569';
+        ctx.font = '10px Inter';
+        ctx.fillText(`Yr ${p.year}`, x, padTop + chartH + 20);
+
+        ctx.fillStyle = '#E11D48';
+        ctx.beginPath();
+        ctx.arc(x, yBase, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2563EB';
+        ctx.beginPath();
+        ctx.arc(x, yActive, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0B2545';
+        ctx.font = '600 10px JetBrains Mono';
+        const labelX = idx === 0 ? x + 6 : idx === points.length - 1 ? x - 2 : x;
+        const labelY = Math.max(12, yActive - 9);
+        ctx.fillText(`${activePoints[idx].currentCalculated}%`, labelX, labelY);
+      });
+    };
+
+    drawChart();
+    const ro = new ResizeObserver(drawChart);
+    ro.observe(parent);
+    window.addEventListener('resize', drawChart);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', drawChart);
+    };
   }, [hasAnalyzed, prognosis, activeBenefit]);
 
   if (!hasAnalyzed) {
@@ -280,6 +288,11 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
           </div>
           <div className="chronological-note">
             Chronological Age: <strong>{prognosis.chronologicalAge} yrs</strong>
+            {calculatedBiologicalAge !== prognosis.biologicalOrganAge && (
+              <div style={{ marginTop: 3, fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                Baseline (unmanaged): <strong>{prognosis.biologicalOrganAge} yrs</strong> (with active simulator adjustments applied above)
+              </div>
+            )}
           </div>
         </div>
 
@@ -532,8 +545,18 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
 
         .prognosis-kpis-grid {
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 12px;
+        }
+
+        @media (max-width: 640px) {
+          .prognosis-kpis-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+
+          .chart-legend {
+            flex-wrap: wrap;
+          }
         }
 
         .prognosis-kpis-grid > * {
@@ -541,7 +564,7 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
         }
 
         .prognosis-card {
-          background: rgba(14, 23, 42, 0.65);
+          background: var(--surface-subtle);
           border: 1px solid var(--border-subtle);
           border-radius: var(--radius-md);
           padding: 14px;
@@ -602,7 +625,7 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
 
         .diff-tag.optimal {
           background: rgba(16, 185, 129, 0.15);
-          color: #34d399;
+          color: var(--status-success);
           border: 1px solid rgba(16, 185, 129, 0.3);
         }
 
@@ -722,28 +745,29 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
           align-items: flex-start;
           gap: 10px;
           padding: 10px 12px;
-          background: rgba(18, 28, 51, 0.5);
-          border: 1px solid var(--border-subtle);
-          border-radius: var(--radius-sm);
+          background: var(--surface-subtle);
+          border: 1px solid var(--border-color);
+          border-radius: var(--radius-md);
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: background-color 0.15s ease, border-color 0.15s ease;
         }
 
         .intervention-toggle-item:hover {
-          background: rgba(22, 36, 66, 0.8);
-          border-color: rgba(6, 182, 212, 0.3);
+          background: var(--blue-pale);
+          border-color: var(--blue-secondary);
         }
 
         .intervention-toggle-item.active {
-          background: rgba(6, 182, 212, 0.08);
-          border-color: rgba(6, 182, 212, 0.4);
+          background: var(--blue-pale);
+          border-color: var(--blue-primary);
         }
 
         .unchecked-box {
           width: 18px;
           height: 18px;
-          border: 1.5px solid rgba(255, 255, 255, 0.2);
+          border: 1.5px solid var(--border-strong);
           border-radius: 50%;
+          background: #FFFFFF;
         }
 
         .toggle-text-wrap {
@@ -787,9 +811,10 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
 
         .biomarker-row {
           padding: 8px 10px;
-          background: rgba(18, 28, 51, 0.4);
+          background: var(--surface-subtle);
+          border: 1px solid var(--border-color);
           border-radius: var(--radius-sm);
-          border-left: 2px solid var(--cyan-primary);
+          border-left: 3px solid var(--blue-primary);
         }
 
         .bm-top {
@@ -829,9 +854,9 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
 
         /* Plain Language Summary Card */
         .plain-language-card {
-          background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(15, 23, 42, 0.88) 100%);
-          border: 1px solid rgba(6, 182, 212, 0.38);
-          box-shadow: 0 4px 20px rgba(6, 182, 212, 0.08);
+          background: var(--blue-pale);
+          border: 1px solid var(--blue-pale-strong);
+          box-shadow: var(--shadow-xs);
         }
 
         .plain-language-header {
@@ -852,8 +877,8 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
         .plain-header-title h4 {
           font-size: 0.88rem;
           font-weight: 700;
-          color: #38bdf8;
-          letter-spacing: 0.3px;
+          color: var(--navy);
+          letter-spacing: 0.2px;
           margin: 0;
         }
 
@@ -861,27 +886,27 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          background: rgba(6, 182, 212, 0.15);
-          border: 1px solid rgba(6, 182, 212, 0.4);
-          color: #67e8f9;
+          background: #FFFFFF;
+          border: 1px solid var(--blue-pale-strong);
+          color: var(--blue-primary);
           font-size: 0.68rem;
           font-weight: 700;
           padding: 2px 8px;
           border-radius: 999px;
-          letter-spacing: 0.3px;
+          letter-spacing: 0.2px;
         }
 
         .plain-language-text {
           font-size: 0.84rem;
           line-height: 1.55;
-          color: #e2e8f0;
+          color: var(--text-primary);
           margin: 0;
         }
 
         /* Recommendations Plan Card */
         .recommendations-plan-card {
           border: 1px solid rgba(59, 130, 246, 0.28);
-          background: rgba(14, 23, 42, 0.75);
+          background: #FFFFFF;
         }
 
         .plan-header {
@@ -923,8 +948,8 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
 
         .mini-progress-track {
           width: 110px;
-          height: 5px;
-          background: rgba(255, 255, 255, 0.1);
+          height: 6px;
+          background: #E2E8F0;
           border-radius: 999px;
           overflow: hidden;
         }
@@ -946,26 +971,27 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          background: rgba(30, 41, 59, 0.6);
-          border: 1px solid var(--border-subtle);
+          background: #F8FAFC;
+          border: 1px solid var(--border-strong);
           color: var(--text-secondary);
-          font-size: 0.72rem;
+          font-size: 0.74rem;
           font-weight: 600;
-          padding: 4px 10px;
+          padding: 5px 11px;
           border-radius: var(--radius-sm);
           cursor: pointer;
           transition: all 0.15s ease;
         }
 
         .rec-filter-btn:hover {
-          background: rgba(51, 65, 85, 0.7);
-          color: var(--text-primary);
+          background: var(--blue-pale);
+          border-color: var(--blue-secondary);
+          color: var(--navy);
         }
 
         .rec-filter-btn.active {
-          background: rgba(6, 182, 212, 0.15);
-          border-color: rgba(6, 182, 212, 0.5);
-          color: var(--cyan-bright);
+          background: var(--blue-primary);
+          border-color: var(--blue-primary);
+          color: #FFFFFF;
         }
 
         .recommendations-list {
@@ -975,29 +1001,29 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
         }
 
         .recommendation-card {
-          background: rgba(18, 28, 51, 0.5);
-          border: 1px solid rgba(255, 255, 255, 0.07);
+          background: #F8FAFC;
+          border: 1px solid var(--border-color);
           border-radius: var(--radius-md);
           padding: 12px 14px;
-          transition: all 0.2s ease;
+          transition: all 0.15s ease;
         }
 
         .recommendation-card.medical {
-          border-left: 3px solid #38bdf8;
+          border-left: 3px solid var(--blue-primary);
         }
 
         .recommendation-card.lifestyle {
-          border-left: 3px solid #10b981;
+          border-left: 3px solid var(--status-success);
         }
 
         .recommendation-card.milestone {
-          border-left: 3px solid #a855f7;
+          border-left: 3px solid var(--navy);
         }
 
         .recommendation-card.is-completed {
-          opacity: 0.75;
-          background: rgba(16, 185, 129, 0.05);
-          border-color: rgba(16, 185, 129, 0.3);
+          opacity: 0.8;
+          background: var(--status-success-bg);
+          border-color: var(--status-success-border);
         }
 
         .rec-card-top {
@@ -1059,29 +1085,29 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
         }
 
         .rec-urgency-badge.urgent {
-          background: rgba(244, 63, 94, 0.15);
-          color: #fb7185;
-          border: 1px solid rgba(244, 63, 94, 0.4);
+          background: var(--status-critical-bg);
+          color: var(--status-critical);
+          border: 1px solid var(--status-critical-border);
         }
 
         .rec-urgency-badge.routine {
-          background: rgba(245, 158, 11, 0.15);
-          color: #fbbf24;
-          border: 1px solid rgba(245, 158, 11, 0.4);
+          background: var(--status-warn-bg);
+          color: var(--status-warn);
+          border: 1px solid var(--status-warn-border);
         }
 
         .rec-urgency-badge.milestone {
-          background: rgba(168, 85, 247, 0.15);
-          color: #c084fc;
-          border: 1px solid rgba(168, 85, 247, 0.4);
+          background: var(--blue-pale);
+          color: var(--navy);
+          border: 1px solid var(--blue-pale-strong);
         }
 
         .rec-impact-badge {
-          font-size: 0.66rem;
+          font-size: 0.68rem;
           font-weight: 700;
-          color: #34d399;
-          background: rgba(16, 185, 129, 0.12);
-          border: 1px solid rgba(16, 185, 129, 0.3);
+          color: var(--status-success);
+          background: var(--status-success-bg);
+          border: 1px solid var(--status-success-border);
           padding: 2px 7px;
           border-radius: 4px;
         }
@@ -1094,13 +1120,13 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
         }
 
         .rec-simple-explain {
-          font-size: 0.78rem;
-          color: #cbd5e1;
+          font-size: 0.8rem;
+          color: var(--text-secondary);
           line-height: 1.45;
         }
 
         .rec-explain-label {
-          color: #94a3b8;
+          color: var(--navy);
           font-weight: 600;
         }
 
@@ -1108,27 +1134,28 @@ export const PrognosisTab: React.FC<PrognosisTabProps> = ({
           display: flex;
           align-items: baseline;
           gap: 8px;
-          background: rgba(15, 23, 42, 0.5);
-          border: 1px solid rgba(255, 255, 255, 0.06);
-          padding: 6px 10px;
+          background: #FFFFFF;
+          border: 1px solid var(--border-color);
+          padding: 7px 10px;
           border-radius: var(--radius-sm);
-          font-size: 0.78rem;
+          font-size: 0.8rem;
         }
 
         .rec-action-tag {
           font-family: var(--font-mono);
-          font-size: 0.62rem;
-          font-weight: 800;
-          letter-spacing: 0.5px;
-          color: var(--cyan-bright);
-          background: rgba(6, 182, 212, 0.15);
-          padding: 1px 5px;
-          border-radius: 3px;
+          font-size: 0.64rem;
+          font-weight: 700;
+          letter-spacing: 0.4px;
+          color: var(--blue-primary);
+          background: var(--blue-pale);
+          border: 1px solid var(--blue-pale-strong);
+          padding: 1px 6px;
+          border-radius: 4px;
           white-space: nowrap;
         }
 
         .rec-action-text {
-          color: #f1f5f9;
+          color: var(--navy);
           font-weight: 500;
         }
       `}</style>

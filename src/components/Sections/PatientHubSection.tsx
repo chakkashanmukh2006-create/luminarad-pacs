@@ -1,12 +1,16 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ClinicalStudy } from '../../types';
+import { LuminaRadAPI, type BackendHealth } from '../../services/api';
 import {
   Upload,
-  User,
   Activity,
   ArrowRight,
-  Sparkles,
   Clock,
+  FileText,
+  FolderOpen,
+  AlertCircle,
+  Cpu,
+  BookOpen,
 } from 'lucide-react';
 
 interface PatientHubSectionProps {
@@ -15,7 +19,10 @@ interface PatientHubSectionProps {
   onSelectStudy: (study: ClinicalStudy) => void;
   onOpenWorkstation: (study: ClinicalStudy) => void;
   onOpenPrognosis: (study: ClinicalStudy) => void;
+  onOpenReports?: () => void;
+  onOpenTraining?: () => void;
   onUploadCustomImage: (file: File) => void;
+  backendHealth?: BackendHealth | null;
 }
 
 export const PatientHubSection: React.FC<PatientHubSectionProps> = ({
@@ -24,62 +31,135 @@ export const PatientHubSection: React.FC<PatientHubSectionProps> = ({
   onSelectStudy,
   onOpenWorkstation,
   onOpenPrognosis,
+  onOpenReports,
+  onOpenTraining,
   onUploadCustomImage,
+  backendHealth,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingReports, setPendingReports] = useState<number | null>(null);
+  const [filterModality, setFilterModality] = useState<string>('ALL');
+
+  useEffect(() => {
+    let active = true;
+    LuminaRadAPI.ai
+      .listWorkflows({ approval_status: 'PENDING_RADIOLOGIST_APPROVAL', limit: 50 })
+      .then((res) => {
+        if (active) setPendingReports(res.total);
+      })
+      .catch(() => {
+        if (active) setPendingReports(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       onUploadCustomImage(e.target.files[0]);
+      e.target.value = '';
     }
   };
 
+  const dlAvailable = Boolean(backendHealth?.dlModelStatus?.available);
+  const criticalCount = studies.filter((s) => s.severity === 'critical').length;
+  const modalities = ['ALL', ...Array.from(new Set(studies.map((s) => s.modality)))];
+  const filteredStudies =
+    filterModality === 'ALL' ? studies : studies.filter((s) => s.modality === filterModality);
+
   return (
-    <div className="patient-hub-container">
-      {/* Welcome Banner & Guided Steps */}
-      <div className="hub-welcome-banner glass-panel">
-        <div className="welcome-text-wrap">
-          <div className="welcome-tag">
-            <Sparkles size={14} className="text-cyan" />
-            <span>Clinical Diagnostic Intelligence Suite</span>
-          </div>
-          <h2>Welcome to LuminaRad PACS</h2>
-          <p>
-            An enterprise radiology workstation designed for high-resolution DICOM viewing, deep learning cancer and fracture anomaly detection, and predictive 5-year organ health prognosis.
+    <div className="dash-container">
+      {/* Header & Quick Actions */}
+      <div className="dash-header">
+        <div>
+          <h1 className="dash-title">Clinical Dashboard</h1>
+          <p className="dash-subtitle">
+            Local radiology workstation, binary pediatric CXR screening (DenseNet-121), RAG guidelines, and human-reviewed reporting.
           </p>
         </div>
-
-        {/* 3 Simple Workflow Steps */}
-        <div className="workflow-steps-grid">
-          <div className="workflow-step-card">
-            <div className="step-num">1</div>
-            <div className="step-content">
-              <h4>Select or Upload Scan</h4>
-              <p>Choose a clinical reference case below or upload your own DICOM / X-ray file.</p>
-            </div>
-          </div>
-
-          <div className="workflow-step-card">
-            <div className="step-num">2</div>
-            <div className="step-content">
-              <h4>Analyze in Workstation</h4>
-              <p>Run DenseNet-121 DL inference to generate Grad-CAM heatmaps & bounding masks.</p>
-            </div>
-          </div>
-
-          <div className="workflow-step-card">
-            <div className="step-num">3</div>
-            <div className="step-content">
-              <h4>Forecast 5-Yr Prognosis</h4>
-              <p>Measure biological organ age, project survival trajectories, and simulate treatments.</p>
-            </div>
-          </div>
+        <div className="dash-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => onOpenReports?.()}
+          >
+            <FileText size={14} />
+            <span>AI Studio</span>
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => onOpenTraining?.()}
+          >
+            <Cpu size={14} />
+            <span>Training Metrics</span>
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={14} />
+            <span>Upload DICOM / Scan</span>
+          </button>
         </div>
       </div>
 
-      {/* Prominent Upload Dropzone Box with Drag & Drop */}
+      {/* Honest Summary KPI Row */}
+      <div className="dash-kpi-grid">
+        <div className="dash-kpi-card">
+          <div className="dash-kpi-top">
+            <span className="dash-kpi-label">Registered Studies</span>
+            <FolderOpen size={15} className="dash-kpi-icon" />
+          </div>
+          <div className="dash-kpi-value">{studies.length}</div>
+          <div className="dash-kpi-meta">{criticalCount} flagged high-priority demo cases</div>
+        </div>
+
+        <div className="dash-kpi-card">
+          <div className="dash-kpi-top">
+            <span className="dash-kpi-label">Pending Approvals</span>
+            <FileText size={15} className="dash-kpi-icon" />
+          </div>
+          <div className="dash-kpi-value">{pendingReports ?? '—'}</div>
+          <div className="dash-kpi-meta">Persisted LangGraph drafts awaiting review</div>
+        </div>
+
+        <div className="dash-kpi-card">
+          <div className="dash-kpi-top">
+            <span className="dash-kpi-label">Trained DL Model</span>
+            <Cpu size={15} className="dash-kpi-icon" />
+          </div>
+          <div className="dash-kpi-value" style={{ fontSize: '1.05rem' }}>
+            {dlAvailable ? 'DenseNet-121' : backendHealth ? 'Unavailable' : 'Checking…'}
+          </div>
+          <div className="dash-kpi-meta">
+            {dlAvailable ? 'Binary CXR: NORMAL / PNEUMONIA' : 'Fallback / review mode'}
+          </div>
+        </div>
+
+        <div className="dash-kpi-card">
+          <div className="dash-kpi-top">
+            <span className="dash-kpi-label">RAG Knowledge Base</span>
+            <BookOpen size={15} className="dash-kpi-icon" />
+          </div>
+          <div className="dash-kpi-value">8 Docs</div>
+          <div className="dash-kpi-meta">ChromaDB · BGE-small / TF-IDF fallback</div>
+        </div>
+      </div>
+
+      {/* Honest Clinical Scope Alert */}
+      <div className="dash-scope-alert">
+        <AlertCircle size={16} />
+        <div>
+          <strong>Educational Prototype Notice:</strong> The trained DenseNet-121 checkpoint classifies <strong>pediatric chest X-rays only</strong> (<code>NORMAL</code> vs <code>PNEUMONIA</code>, Kermany et al., 2018). Grad-CAM shows qualitative attention only. Non-chest studies use demonstration profiles and all reports remain drafts until clinician approval.
+        </div>
+      </div>
+
+      {/* Upload Dropzone */}
       <div
-        className="upload-dropzone-box"
+        className="dash-dropzone"
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -96,472 +176,427 @@ export const PatientHubSection: React.FC<PatientHubSectionProps> = ({
           style={{ display: 'none' }}
           onChange={handleFileChange}
         />
-        <div className="upload-icon-circle">
-          <Upload size={26} />
+        <div className="dash-drop-icon">
+          <Upload size={18} />
         </div>
-        <div className="upload-text-content">
-          <h3>Upload Any Medical Scan, Screenshot, or PDF Document</h3>
-          <p>Click here or drag & drop ANY radiograph (DICOM, PNG, JPG, PDF, Screenshots, WebP) for instant AI diagnosis</p>
+        <div className="dash-drop-copy">
+          <strong>Import Medical Scan or Document</strong>
+          <span>Drag and drop DICOM (.dcm), PNG, JPG, WebP, or PDF to persist and inspect in the Workstation</span>
         </div>
-        <button className="btn-primary" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-          <Upload size={15} />
-          <span>Browse File</span>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={(e) => {
+            e.stopPropagation();
+            fileInputRef.current?.click();
+          }}
+        >
+          Browse File
         </button>
       </div>
 
-      {/* Section Title: Patient Examination Queue */}
-      <div className="hub-section-header">
+      {/* Recent Studies Section */}
+      <div className="dash-section-bar">
         <div>
-          <h3>Active Clinical Studies ({studies.length})</h3>
-          <p>Select a patient examination to view scan, review AI findings, or inspect 5-year organ health</p>
+          <h2 className="dash-section-title">Patient Studies ({filteredStudies.length})</h2>
+          <p className="dash-section-sub">Select a study to open in the 3-panel Diagnostic Workstation or review prognosis.</p>
+        </div>
+        <div className="dash-filter-pills">
+          {modalities.map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`dash-pill ${filterModality === m ? 'active' : ''}`}
+              onClick={() => setFilterModality(m)}
+            >
+              {m}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Grid of Patient Study Cards */}
-      <div className="patient-cards-grid">
-        {studies.map((study) => {
+      <div className="dash-study-grid">
+        {filteredStudies.map((study) => {
           const isSelected = study.id === selectedStudy.id;
-          const isCritical = study.severity === 'critical';
-          const isHigh = study.severity === 'high';
-
+          const sevClass =
+            study.severity === 'critical'
+              ? 'badge-critical'
+              : study.severity === 'high'
+              ? 'badge-high'
+              : 'badge-normal';
           return (
-            <div
+            <article
               key={study.id}
-              className={`patient-study-card glass-panel ${isSelected ? 'selected-border' : ''}`}
+              className={`dash-study-card ${isSelected ? 'selected' : ''}`}
+              onClick={() => onSelectStudy(study)}
             >
-              {/* Card Header */}
-              <div className="card-top-row">
-                <div className="patient-avatar-wrap">
-                  <User size={18} />
-                </div>
-                <div className="patient-title-block">
-                  <div className="patient-name">{study.metadata.patientName}</div>
-                  <div className="patient-id-sub font-mono">
-                    {study.metadata.patientId} • {study.metadata.patientAge} • {study.metadata.patientSex}
-                  </div>
-                </div>
-                <div className="status-badge-wrap">
-                  {isCritical ? (
-                    <span className="badge badge-critical">Critical Finding</span>
-                  ) : isHigh ? (
-                    <span className="badge badge-high">High Priority</span>
-                  ) : (
-                    <span className="badge badge-normal">Normal Reference</span>
-                  )}
-                </div>
+              <div className="dash-study-thumb">
+                <img src={study.thumbnailUrl || study.imageUrl} alt={study.title} loading="lazy" />
+                <span className="dash-mod-badge font-mono">
+                  {study.modality} · {study.bodyPart}
+                </span>
               </div>
-
-              {/* Card Body: Thumbnail & Details */}
-              <div className="card-body-row">
-                <div className="card-img-preview" onClick={() => onOpenWorkstation(study)}>
-                  <img
-                    src={study.thumbnailUrl}
-                    alt={study.title}
-                    onError={(e) => {
-                      e.currentTarget.src = '/samples/leg_femur_fracture.jpg';
+              <div className="dash-study-body">
+                <div className="dash-study-top">
+                  <div className="dash-patient-title">{study.metadata.patientName}</div>
+                  <span className={`badge ${sevClass}`}>{study.severity}</span>
+                </div>
+                <div className="dash-study-meta font-mono">
+                  {study.metadata.patientId} · {study.metadata.patientAge} · {study.metadata.studyDate}
+                </div>
+                <div className="dash-study-desc">{study.shortDesc}</div>
+                <div className="dash-study-actions">
+                  <button
+                    type="button"
+                    className="btn-primary dash-card-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenWorkstation(study);
                     }}
-                  />
-                  <div className="img-hover-overlay">
-                    <Activity size={20} />
-                    <span>Open Viewer</span>
-                  </div>
-                </div>
-
-                <div className="card-meta-details">
-                  <div className="meta-pill-row">
-                    <span className="meta-pill">{study.modality} ({study.metadata.viewPosition})</span>
-                    <span className="meta-pill">{study.bodyPart}</span>
-                    <span className="meta-pill font-mono">{study.metadata.studyDate}</span>
-                  </div>
-
-                  <div className="primary-finding-text">
-                    <strong>Diagnosis:</strong> {study.primaryAnomaly}
-                  </div>
-
-                  <p className="card-short-desc">{study.shortDesc}</p>
-
-                  <div className="kpi-mini-grid">
-                    <div className="kpi-item">
-                      <span className="kpi-lbl">Biological Organ Age</span>
-                      <span className="kpi-val text-cyan">{study.prognosis.biologicalOrganAge} yrs</span>
-                    </div>
-                    <div className="kpi-item">
-                      <span className="kpi-lbl">5-Yr Stability</span>
-                      <span className="kpi-val text-emerald">{study.prognosis.fiveYearSurvivalRate}%</span>
-                    </div>
-                  </div>
+                  >
+                    <Activity size={13} />
+                    <span>Workstation</span>
+                    <ArrowRight size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary dash-card-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenPrognosis(study);
+                    }}
+                  >
+                    <Clock size={13} />
+                    <span>Prognosis</span>
+                  </button>
                 </div>
               </div>
-
-              {/* Card Actions */}
-              <div className="card-actions-footer">
-                <button
-                  className="btn-primary flex-1"
-                  onClick={() => {
-                    onSelectStudy(study);
-                    onOpenWorkstation(study);
-                  }}
-                >
-                  <Activity size={15} />
-                  <span>Open in PACS Workstation</span>
-                  <ArrowRight size={14} />
-                </button>
-
-                <button
-                  className="btn-secondary"
-                  onClick={() => {
-                    onSelectStudy(study);
-                    onOpenPrognosis(study);
-                  }}
-                  title="View 5-Year Organ Health Trajectory"
-                >
-                  <Clock size={15} />
-                  <span>5-Yr Prognosis</span>
-                </button>
-              </div>
-            </div>
+            </article>
           );
         })}
       </div>
 
       <style>{`
-        .patient-hub-container {
-          display: flex;
-          flex-direction: column;
-          gap: 24px;
-          padding: 28px;
-          max-width: 1400px;
-          margin: 0 auto;
+        .dash-container {
+          max-width: 1320px;
           width: 100%;
-          box-sizing: border-box;
-        }
-
-        .hub-welcome-banner {
-          padding: 28px;
+          margin: 0 auto;
+          padding: 24px 28px 36px;
           display: flex;
           flex-direction: column;
-          gap: 22px;
-          background: linear-gradient(135deg, rgba(14, 23, 42, 0.9) 0%, rgba(20, 32, 58, 0.85) 100%);
-          border: 1px solid rgba(6, 182, 212, 0.25);
-          box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-        }
-
-        .welcome-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.75rem;
-          font-weight: 700;
-          color: var(--cyan-bright);
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          margin-bottom: 6px;
-        }
-
-        .welcome-text-wrap h2 {
-          font-size: 1.75rem;
-          font-weight: 800;
-          letter-spacing: -0.5px;
-          margin-bottom: 8px;
-          background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-
-        .welcome-text-wrap p {
-          color: var(--text-secondary);
-          font-size: 0.92rem;
-          max-width: 820px;
-          line-height: 1.5;
-        }
-
-        .workflow-steps-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 16px;
-        }
-
-        .workflow-step-card {
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-          padding: 14px 16px;
-          background: rgba(8, 14, 26, 0.6);
-          border: 1px solid var(--border-subtle);
-          border-radius: var(--radius-md);
-        }
-
-        .step-num {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          background: rgba(6, 182, 212, 0.15);
-          color: var(--cyan-bright);
-          border: 1px solid rgba(6, 182, 212, 0.3);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 800;
-          font-size: 0.85rem;
-          flex-shrink: 0;
-        }
-
-        .step-content h4 {
-          font-size: 0.85rem;
-          font-weight: 700;
-          color: var(--text-primary);
-          margin-bottom: 4px;
-        }
-
-        .step-content p {
-          font-size: 0.75rem;
-          color: var(--text-secondary);
-          line-height: 1.4;
-        }
-
-        .upload-dropzone-box {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          padding: 20px 24px;
-          background: rgba(15, 23, 42, 0.5);
-          border: 2px dashed rgba(6, 182, 212, 0.35);
-          border-radius: var(--radius-lg);
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .upload-dropzone-box:hover {
-          background: rgba(6, 182, 212, 0.08);
-          border-color: var(--cyan-bright);
-          transform: translateY(-1px);
-        }
-
-        .upload-icon-circle {
-          width: 52px;
-          height: 52px;
-          border-radius: 50%;
-          background: rgba(6, 182, 212, 0.15);
-          color: var(--cyan-bright);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-
-        .upload-text-content {
-          flex: 1;
-        }
-
-        .upload-text-content h3 {
-          font-size: 1.05rem;
-          font-weight: 700;
-          color: #ffffff;
-          margin-bottom: 4px;
-        }
-
-        .upload-text-content p {
-          font-size: 0.82rem;
-          color: var(--text-secondary);
-        }
-
-        .hub-section-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-bottom: 1px solid var(--border-subtle);
-          padding-bottom: 10px;
-        }
-
-        .hub-section-header h3 {
-          font-size: 1.15rem;
-          font-weight: 800;
-        }
-
-        .hub-section-header p {
-          font-size: 0.82rem;
-          color: var(--text-secondary);
-        }
-
-        .patient-cards-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
           gap: 18px;
         }
 
-        .patient-study-card {
+        .dash-header {
           display: flex;
-          flex-direction: column;
-          padding: 18px;
-          border-radius: var(--radius-lg);
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+
+        .dash-title {
+          font-size: 1.45rem;
+          font-weight: 700;
+          color: var(--navy);
+          letter-spacing: -0.3px;
+        }
+
+        .dash-subtitle {
+          font-size: 0.86rem;
+          color: var(--text-secondary);
+          margin-top: 3px;
+        }
+
+        .dash-actions {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .dash-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 14px;
-          transition: all 0.2s ease;
         }
 
-        .patient-study-card:hover {
-          border-color: rgba(6, 182, 212, 0.4);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        .dash-kpi-card {
+          background: #FFFFFF;
+          border: 1px solid var(--border-color);
+          border-radius: var(--radius-lg);
+          padding: 15px 16px;
+          box-shadow: var(--shadow-xs);
         }
 
-        .patient-study-card.selected-border {
-          border-color: var(--cyan-primary);
-          box-shadow: 0 0 16px rgba(6, 182, 212, 0.25);
-        }
-
-        .card-top-row {
+        .dash-kpi-top {
           display: flex;
           align-items: center;
-          gap: 12px;
+          justify-content: space-between;
+          margin-bottom: 6px;
         }
 
-        .patient-avatar-wrap {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.08);
+        .dash-kpi-label {
+          font-size: 0.72rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.35px;
+          color: var(--text-muted);
+        }
+
+        .dash-kpi-icon {
+          color: var(--blue-primary);
+        }
+
+        .dash-kpi-value {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: var(--navy);
+          font-family: var(--font-mono);
+          line-height: 1.2;
+        }
+
+        .dash-kpi-meta {
+          font-size: 0.74rem;
+          color: var(--text-secondary);
+          margin-top: 4px;
+        }
+
+        .dash-scope-alert {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 11px 14px;
+          background: var(--blue-pale);
+          border: 1px solid var(--blue-pale-strong);
+          border-radius: var(--radius-md);
+          color: var(--navy);
+          font-size: 0.81rem;
+          line-height: 1.45;
+        }
+
+        .dash-scope-alert code {
+          font-family: var(--font-mono);
+          font-size: 0.76rem;
+          background: #FFFFFF;
+          padding: 1px 4px;
+          border-radius: 4px;
+          border: 1px solid var(--blue-pale-strong);
+        }
+
+        .dash-dropzone {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 14px 18px;
+          background: #FFFFFF;
+          border: 1px dashed var(--blue-secondary);
+          border-radius: var(--radius-lg);
+          cursor: pointer;
+          transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .dash-dropzone:hover {
+          background: var(--blue-pale);
+          border-color: var(--blue-primary);
+        }
+
+        .dash-drop-icon {
+          width: 38px;
+          height: 38px;
+          border-radius: 8px;
+          background: var(--blue-pale);
+          color: var(--blue-primary);
           display: flex;
           align-items: center;
           justify-content: center;
-          color: var(--cyan-bright);
+          flex-shrink: 0;
         }
 
-        .patient-title-block {
+        .dash-drop-copy {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .dash-drop-copy strong {
+          font-size: 0.88rem;
+          color: var(--navy);
+        }
+
+        .dash-drop-copy span {
+          font-size: 0.78rem;
+          color: var(--text-secondary);
+        }
+
+        .dash-section-bar {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-top: 4px;
+        }
+
+        .dash-section-title {
+          font-size: 1.05rem;
+          font-weight: 700;
+          color: var(--navy);
+        }
+
+        .dash-section-sub {
+          font-size: 0.79rem;
+          color: var(--text-secondary);
+        }
+
+        .dash-filter-pills {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+
+        .dash-pill {
+          padding: 5px 11px;
+          border-radius: 6px;
+          border: 1px solid var(--border-strong);
+          background: #FFFFFF;
+          color: var(--text-secondary);
+          font-size: 0.75rem;
+          font-weight: 600;
+          font-family: var(--font-mono);
+          cursor: pointer;
+        }
+
+        .dash-pill.active {
+          background: var(--navy);
+          border-color: var(--navy);
+          color: #FFFFFF;
+        }
+
+        .dash-study-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+
+        .dash-study-card {
+          background: #FFFFFF;
+          border: 1px solid var(--border-color);
+          border-radius: var(--radius-lg);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-shadow: var(--shadow-xs);
+          cursor: pointer;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .dash-study-card:hover {
+          border-color: var(--blue-secondary);
+          box-shadow: var(--shadow-sm);
+        }
+
+        .dash-study-card.selected {
+          border-color: var(--blue-primary);
+          box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+        }
+
+        .dash-study-thumb {
+          position: relative;
+          height: 148px;
+          background: var(--surface-viewer);
+          overflow: hidden;
+        }
+
+        .dash-study-thumb img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.94;
+        }
+
+        .dash-mod-badge {
+          position: absolute;
+          bottom: 8px;
+          left: 8px;
+          background: rgba(11, 37, 69, 0.88);
+          color: #FFFFFF;
+          font-size: 0.68rem;
+          font-weight: 600;
+          padding: 3px 7px;
+          border-radius: 5px;
+        }
+
+        .dash-study-body {
+          padding: 13px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
           flex: 1;
         }
 
-        .patient-name {
-          font-size: 0.95rem;
-          font-weight: 700;
-          color: #ffffff;
+        .dash-study-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
         }
 
-        .patient-id-sub {
+        .dash-patient-title {
+          font-weight: 700;
+          font-size: 0.9rem;
+          color: var(--navy);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .dash-study-meta {
           font-size: 0.72rem;
           color: var(--text-muted);
         }
 
-        .card-body-row {
-          display: flex;
-          gap: 16px;
-        }
-
-        .card-img-preview {
-          width: 110px;
-          height: 110px;
-          border-radius: var(--radius-md);
-          overflow: hidden;
-          background: #000;
-          position: relative;
-          cursor: pointer;
-          flex-shrink: 0;
-          border: 1px solid var(--border-subtle);
-        }
-
-        .card-img-preview img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          filter: contrast(1.15);
-        }
-
-        .img-hover-overlay {
-          position: absolute;
-          inset: 0;
-          background: rgba(6, 182, 212, 0.75);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          color: #ffffff;
-          font-size: 0.7rem;
-          font-weight: 700;
-          gap: 4px;
-          opacity: 0;
-          transition: opacity 0.2s ease;
-        }
-
-        .card-img-preview:hover .img-hover-overlay {
-          opacity: 1;
-        }
-
-        .card-meta-details {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          flex: 1;
-        }
-
-        .meta-pill-row {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .meta-pill {
-          font-size: 0.68rem;
-          padding: 2px 7px;
-          background: rgba(255, 255, 255, 0.05);
-          border-radius: 4px;
+        .dash-study-desc {
+          font-size: 0.78rem;
           color: var(--text-secondary);
-        }
-
-        .primary-finding-text {
-          font-size: 0.8rem;
-          color: #f8fafc;
-        }
-
-        .card-short-desc {
-          font-size: 0.74rem;
-          color: var(--text-secondary);
-          line-height: 1.35;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-        }
-
-        .kpi-mini-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          margin-top: 4px;
-          background: rgba(8, 14, 26, 0.4);
-          padding: 6px 10px;
-          border-radius: var(--radius-sm);
-        }
-
-        .kpi-item {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .kpi-lbl {
-          font-size: 0.65rem;
-          color: var(--text-muted);
-        }
-
-        .kpi-val {
-          font-size: 0.85rem;
-          font-weight: 700;
-        }
-
-        .card-actions-footer {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-top: 4px;
-        }
-
-        .flex-1 {
           flex: 1;
         }
 
-        @media (max-width: 1024px) {
-          .workflow-steps-grid {
-            grid-template-columns: 1fr;
+        .dash-study-actions {
+          display: flex;
+          gap: 8px;
+          margin-top: 6px;
+        }
+
+        .dash-card-btn {
+          flex: 1;
+          padding: 6px 10px;
+          font-size: 0.77rem;
+        }
+
+        @media (max-width: 1120px) {
+          .dash-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
-          .patient-cards-grid {
-            grid-template-columns: 1fr;
+          .dash-study-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 680px) {
+          .dash-container {
+            padding: 14px;
+          }
+          .dash-kpi-grid,
+          .dash-study-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .dash-dropzone {
+            flex-wrap: wrap;
           }
         }
       `}</style>

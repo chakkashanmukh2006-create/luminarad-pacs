@@ -93,25 +93,30 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         <div className="probability-list">
           {study.pathologyProbabilities.map((item, idx) => {
             const pct = (item.probability * 100).toFixed(1);
-            const isTop = item.isAnomaly;
+            const displayLabel =
+              item.name ||
+              (item as unknown as { label?: string }).label ||
+              'Finding';
+            const isTop = Boolean(item.isAnomaly);
+            const barClass = !isTop
+              ? 'normal'
+              : item.probability > 0.75
+              ? 'critical'
+              : item.probability > 0.4
+              ? 'warning'
+              : 'normal';
             return (
               <div key={idx} className={`prob-row ${isTop ? 'highlight' : ''}`}>
                 <div className="prob-label-row">
                   <span className="prob-name">
-                    {item.name}
+                    {displayLabel}
                     {isTop && <span className="anomaly-chip">ANOMALY</span>}
                   </span>
                   <span className="prob-pct">{pct}%</span>
                 </div>
                 <div className="prob-bar-track">
                   <div
-                    className={`prob-bar-fill ${
-                      item.probability > 0.75
-                        ? 'critical'
-                        : item.probability > 0.4
-                        ? 'warning'
-                        : 'normal'
-                    }`}
+                    className={`prob-bar-fill ${barClass}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -250,21 +255,21 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         }
 
         .triage-banner.high {
-          background: rgba(245, 158, 11, 0.12);
-          border-color: rgba(245, 158, 11, 0.4);
-          color: #fde68a;
+          background: var(--status-warn-bg);
+          border-color: var(--status-warn-border);
+          color: var(--status-warn);
         }
         .triage-banner.high .triage-icon {
-          color: #f59e0b;
+          color: var(--amber-warn);
         }
 
         .triage-banner.normal {
-          background: rgba(16, 185, 129, 0.12);
-          border-color: rgba(16, 185, 129, 0.4);
-          color: #a7f3d0;
+          background: var(--status-success-bg);
+          border-color: var(--status-success-border);
+          color: var(--status-success);
         }
         .triage-banner.normal .triage-icon {
-          color: #10b981;
+          color: var(--status-success);
         }
 
         .triage-headline {
@@ -305,22 +310,22 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         }
 
         .impression-box {
-          background: rgba(15, 23, 42, 0.6);
-          border: 1px solid var(--border-subtle);
-          border-left: 3px solid var(--cyan-primary);
+          background: var(--surface-subtle);
+          border: 1px solid var(--border-color);
+          border-left: 3px solid var(--blue-primary);
           padding: 12px 14px;
-          border-radius: var(--radius-sm);
+          border-radius: var(--radius-md);
           font-size: 0.82rem;
           line-height: 1.5;
-          color: #e2e8f0;
+          color: var(--text-primary);
         }
 
         .probability-list {
           display: flex;
           flex-direction: column;
           gap: 8px;
-          background: rgba(15, 23, 42, 0.6);
-          border: 1px solid var(--border-subtle);
+          background: var(--surface-subtle);
+          border: 1px solid var(--border-color);
           padding: 12px;
           border-radius: var(--radius-md);
         }
@@ -332,7 +337,7 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         }
 
         .prob-row.highlight .prob-name {
-          color: #fca5a5;
+          color: var(--status-critical);
           font-weight: 700;
         }
 
@@ -341,6 +346,7 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
           align-items: center;
           justify-content: space-between;
           font-size: 0.78rem;
+          color: var(--text-primary);
         }
 
         .prob-name {
@@ -350,24 +356,25 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         }
 
         .anomaly-chip {
-          background: rgba(244, 63, 94, 0.25);
-          color: #fb7185;
+          background: var(--status-critical-bg);
+          color: var(--status-critical);
+          border: 1px solid var(--status-critical-border);
           font-size: 0.62rem;
-          font-weight: 800;
+          font-weight: 700;
           padding: 1px 5px;
-          border-radius: 3px;
-          letter-spacing: 0.5px;
+          border-radius: 4px;
+          letter-spacing: 0.4px;
         }
 
         .prob-pct {
           font-family: var(--font-mono);
           font-weight: 700;
-          color: var(--text-secondary);
+          color: var(--navy);
         }
 
         .prob-bar-track {
           height: 6px;
-          background: rgba(255, 255, 255, 0.06);
+          background: #E2E8F0;
           border-radius: 999px;
           overflow: hidden;
         }
@@ -375,20 +382,19 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         .prob-bar-fill {
           height: 100%;
           border-radius: 999px;
-          transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: width 0.35s ease;
         }
 
         .prob-bar-fill.critical {
-          background: linear-gradient(90deg, #f43f5e, #e11d48);
-          box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
+          background: #E11D48;
         }
 
         .prob-bar-fill.warning {
-          background: linear-gradient(90deg, #f59e0b, #d97706);
+          background: #D97706;
         }
 
         .prob-bar-fill.normal {
-          background: linear-gradient(90deg, #06b6d4, #0284c7);
+          background: var(--blue-primary);
         }
 
         .biomarker-cards-grid {
@@ -398,8 +404,8 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         }
 
         .anomaly-metric-card {
-          background: rgba(18, 27, 49, 0.8);
-          border: 1px solid rgba(244, 63, 94, 0.3);
+          background: #FFFFFF;
+          border: 1px solid var(--status-critical-border);
           border-radius: var(--radius-md);
           padding: 10px 12px;
         }
@@ -414,12 +420,12 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
         .metric-tag {
           font-size: 0.8rem;
           font-weight: 700;
-          color: #fca5a5;
+          color: var(--status-critical);
         }
 
         .confidence-pill {
-          background: rgba(244, 63, 94, 0.18);
-          color: #f43f5e;
+          background: var(--status-critical-bg);
+          color: var(--status-critical);
           font-size: 0.68rem;
           font-weight: 700;
           padding: 2px 6px;
@@ -488,8 +494,8 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
           align-items: center;
           gap: 10px;
           padding: 8px 12px;
-          background: rgba(6, 182, 212, 0.06);
-          border: 1px solid rgba(6, 182, 212, 0.15);
+          background: var(--blue-pale);
+          border: 1px solid var(--blue-pale-strong);
           border-radius: var(--radius-sm);
         }
 
@@ -497,19 +503,19 @@ export const FindingsTab: React.FC<FindingsTabProps> = ({
           width: 20px;
           height: 20px;
           border-radius: 50%;
-          background: rgba(6, 182, 212, 0.2);
-          color: var(--cyan-bright);
+          background: var(--blue-primary);
+          color: #FFFFFF;
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 0.7rem;
-          font-weight: 800;
+          font-weight: 700;
           flex-shrink: 0;
         }
 
         .rec-text {
           font-size: 0.8rem;
-          color: #e2e8f0;
+          color: var(--navy);
           font-weight: 500;
         }
       `}</style>

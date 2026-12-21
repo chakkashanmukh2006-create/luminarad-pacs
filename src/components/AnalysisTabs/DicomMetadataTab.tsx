@@ -131,7 +131,7 @@ export const DicomMetadataTab: React.FC<DicomMetadataTabProps> = ({ study }) => 
           align-items: center;
           gap: 8px;
           padding: 7px 12px;
-          background: rgba(14, 23, 42, 0.7);
+          background: var(--surface-subtle);
           border: 1px solid var(--border-subtle);
           border-radius: var(--radius-md);
         }
@@ -151,7 +151,7 @@ export const DicomMetadataTab: React.FC<DicomMetadataTabProps> = ({ study }) => 
         }
 
         .dicom-tags-table-wrap {
-          background: rgba(14, 23, 42, 0.6);
+          background: var(--surface-subtle);
           border: 1px solid var(--border-subtle);
           border-radius: var(--radius-md);
           overflow: hidden;
@@ -165,23 +165,24 @@ export const DicomMetadataTab: React.FC<DicomMetadataTabProps> = ({ study }) => 
         }
 
         .dicom-tags-table th {
-          background: rgba(20, 32, 58, 0.8);
-          padding: 8px 12px;
-          color: var(--text-muted);
+          background: #F1F5F9;
+          padding: 9px 12px;
+          color: #334155;
           font-family: var(--font-mono);
           font-weight: 700;
-          font-size: 0.68rem;
+          font-size: 0.7rem;
           text-transform: uppercase;
-          border-bottom: 1px solid var(--border-subtle);
+          border-bottom: 1px solid var(--border-strong);
         }
 
         .dicom-tags-table td {
           padding: 8px 12px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+          color: var(--text-primary);
+          border-bottom: 1px solid var(--border-color);
         }
 
         .dicom-tags-table tr:hover {
-          background: rgba(255, 255, 255, 0.03);
+          background: var(--blue-pale);
         }
 
         .text-cyan {
@@ -216,7 +217,7 @@ export const DicomMetadataTab: React.FC<DicomMetadataTabProps> = ({ study }) => 
         }
 
         .copy-btn:hover {
-          color: #ffffff;
+          color: var(--navy);
           background: rgba(255, 255, 255, 0.08);
         }
       `}</style>

@@ -1,0 +1,176 @@
+{
+  "_notice": "SYNTHETIC / DE-IDENTIFIED EDUCATIONAL TEST DATA ONLY. Not real patient records.",
+  "studies": [
+    {
+      "id": "SYN-CT-NODULE-01",
+      "patientId": "SYN-PAT-001",
+      "modality": "CT",
+      "bodyPart": "CHEST",
+      "studyDate": "2026-12-01",
+      "clinicalContext": { "risk_level": "high", "is_lung_screening": false },
+      "findings": [
+        "Right upper lobe solitary solid pulmonary nodule measuring 7.2 mm.",
+        "No pleural effusion or pneumothorax.",
+        "No mediastinal or hilar lymphadenopathy."
+      ],
+      "measurements": [
+        { "label": "Right upper lobe pulmonary nodule", "laterality": "right", "diameter_mm": 7.2, "density_hu": 42 }
+      ],
+      "priorStudy": {
+        "id": "SYN-CT-NODULE-01-PRIOR",
+        "bodyPart": "CHEST",
+        "modality": "CT",
+        "studyDate": "2026-06-01",
+        "findings": [
+          "Right upper lobe solitary solid pulmonary nodule measuring 5.6 mm.",
+          "No pleural effusion or pneumothorax.",
+          "No mediastinal or hilar lymphadenopathy."
+        ],
+        "measurements": [
+          { "label": "Right upper lobe pulmonary nodule", "laterality": "right", "diameter_mm": 5.6, "density_hu": 38 }
+        ]
+      },
+      "expectedGuidelineId": "fleischner_2017"
+    },
+    {
+      "id": "SYN-CT-SCREEN-02",
+      "patientId": "SYN-PAT-002",
+      "modality": "CT",
+      "bodyPart": "CHEST",
+      "studyDate": "2026-11-15",
+      "clinicalContext": { "risk_level": "high", "is_lung_screening": true },
+      "findings": [
+        "Annual LDCT screening demonstrates a left lower lobe solid pulmonary nodule measuring 10.5 mm with spiculated margins.",
+        "No pneumothorax or pleural effusion."
+      ],
+      "measurements": [
+        { "label": "Left lower lobe solid pulmonary nodule", "laterality": "left", "diameter_mm": 10.5, "density_hu": 55 }
+      ],
+      "priorStudy": null,
+      "expectedGuidelineId": "lung_rads_v2022"
+    },
+    {
+      "id": "SYN-DX-KNEE-03",
+      "patientId": "SYN-PAT-003",
+      "modality": "DX",
+      "bodyPart": "KNEE",
+      "studyDate": "2026-11-28",
+      "clinicalContext": {},
+      "findings": [
+        "Weight-bearing left knee radiograph demonstrates definite medial femorotibial joint space narrowing, moderate osteophytes, and subchondral sclerosis consistent with Kellgren-Lawrence Grade 3 osteoarthritis.",
+        "No acute fracture or dislocation."
+      ],
+      "measurements": [
+        { "label": "Left medial joint space", "laterality": "left", "diameter_mm": 2.1 }
+      ],
+      "priorStudy": {
+        "id": "SYN-DX-KNEE-03-PRIOR",
+        "bodyPart": "KNEE",
+        "modality": "DX",
+        "studyDate": "2025-11-28",
+        "findings": [
+          "Weight-bearing left knee radiograph demonstrates mild medial narrowing.",
+          "No acute fracture or dislocation."
+        ],
+        "measurements": [
+          { "label": "Left medial joint space", "laterality": "left", "diameter_mm": 2.8 }
+        ]
+      },
+      "expectedGuidelineId": "knee_kl_grading"
+    },
+    {
+      "id": "SYN-MR-BRAIN-04",
+      "patientId": "SYN-PAT-004",
+      "modality": "MR",
+      "bodyPart": "BRAIN",
+      "studyDate": "2026-12-10",
+      "clinicalContext": {},
+      "findings": [
+        "Right temporal lobe heterogeneously enhancing mass consistent with glioblastoma measuring 38.0 mm with surrounding FLAIR edema.",
+        "Associated 4.5 mm right-to-left midline shift at the foramen of Monro.",
+        "No acute intracranial hemorrhage."
+      ],
+      "measurements": [
+        { "label": "Right temporal enhancing mass", "laterality": "right", "diameter_mm": 38.0 },
+        { "label": "Midline shift", "laterality": "right", "diameter_mm": 4.5 }
+      ],
+      "priorStudy": {
+        "id": "SYN-MR-BRAIN-04-PRIOR",
+        "bodyPart": "BRAIN",
+        "modality": "MR",
+        "studyDate": "2026-09-10",
+        "findings": [
+          "Right temporal lobe heterogeneously enhancing mass measuring 32.0 mm.",
+          "No acute intracranial hemorrhage."
+        ],
+        "measurements": [
+          { "label": "Right temporal enhancing mass", "laterality": "right", "diameter_mm": 32.0 }
+        ]
+      },
+      "expectedGuidelineId": "brain_mri_rano_2"
+    },
+    {
+      "id": "SYN-MR-SPINE-05",
+      "patientId": "SYN-PAT-005",
+      "modality": "MR",
+      "bodyPart": "SPINE",
+      "studyDate": "2026-12-05",
+      "clinicalContext": {},
+      "findings": [
+        "L4-L5 left subarticular disc extrusion measuring 5.8 mm impinging the anterior thecal sac and abutting the descending left L5 nerve root.",
+        "L5-S1 posterior annular tear noted.",
+        "No cauda equina compression or acute vertebral fracture."
+      ],
+      "measurements": [
+        { "label": "L4-L5 left disc extrusion", "laterality": "left", "diameter_mm": 5.8 }
+      ],
+      "priorStudy": null,
+      "expectedGuidelineId": "spine_disc_nomenclature_v2"
+    },
+    {
+      "id": "SYN-DX-CXR-NORMAL-06",
+      "patientId": "SYN-PAT-006",
+      "modality": "DX",
+      "bodyPart": "CHEST",
+      "studyDate": "2026-12-12",
+      "clinicalContext": {},
+      "findings": [
+        "Clear lungs bilaterally without focal consolidation or pulmonary nodule.",
+        "Normal cardiomediastinal silhouette.",
+        "No pleural effusion or pneumothorax."
+      ],
+      "measurements": [],
+      "priorStudy": null,
+      "expectedGuidelineId": null
+    },
+    {
+      "id": "SYN-MR-LIVER-07",
+      "patientId": "SYN-PAT-007",
+      "modality": "MR",
+      "bodyPart": "LIVER",
+      "studyDate": "2026-12-14",
+      "clinicalContext": { "at_risk_hcc": true },
+      "findings": [
+        "Cirrhosis with a 22.0 mm hepatic segment VIII observation showing nonrim arterial phase hyperenhancement and nonperipheral washout.",
+        "No tumor in vein."
+      ],
+      "measurements": [
+        { "label": "Segment VIII hepatic observation", "diameter_mm": 22.0 }
+      ],
+      "priorStudy": {
+        "id": "SYN-MR-LIVER-07-PRIOR",
+        "bodyPart": "LIVER",
+        "modality": "MR",
+        "studyDate": "2026-07-14",
+        "findings": [
+          "Cirrhosis with a 14.0 mm hepatic segment VIII observation.",
+          "No tumor in vein."
+        ],
+        "measurements": [
+          { "label": "Segment VIII hepatic observation", "diameter_mm": 14.0 }
+        ]
+      },
+      "expectedGuidelineId": "acr_li_rads_v2018"
+    }
+  ]
+}
